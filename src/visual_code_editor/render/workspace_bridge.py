@@ -238,3 +238,9 @@ def workspace_to_site_model(workspace: WorkspaceModel) -> dict:
 
 
 __all__ = ["workspace_to_site_model"]
+
+
+def coerce_site(site_or_workspace: dict | WorkspaceModel) -> dict:
+    if isinstance(site_or_workspace, WorkspaceModel):
+        return workspace_to_site_model(site_or_workspace)
+    return site_or_workspace

@@ -2,15 +2,13 @@ import { For, Show, createMemo } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
 import { ControlIcon } from "../components/ControlIcon";
-import type { DiagramDiffStatus, DiagramEntityTestRecord } from "../lib/diagram-data";
-import { captureClickRect } from "./DrillTransition";
-import type { DiffStatusMap } from "./diff-overlay";
+import type { DiagramDiffStatus, DiagramEntityTestRecord, DiffStatusMap } from "../lib/diagram-elements";
 import { resolveNodeShape } from "./layout/shapes";
 import type { InteractionService } from "./InteractionService";
 import type { PresentationStateService } from "./PresentationStateService";
 import type { TransitionService } from "./TransitionService";
-import { CompoundCard } from "./cards/CompoundCard";
-import { getCardComponent, type GraphZoomTier } from "./cards/CardRegistry";
+import { getCardComponent } from "./cards/CardRegistry";
+import type { GraphZoomTier } from "./cards/card-types";
 import type { GraphDefinition, GraphNode } from "./layout/types";
 import { coverageAlpha, coverageBucket, safeCoverage } from "./test-overlay";
 
@@ -32,6 +30,7 @@ type NodeLayerProps = {
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
   onNodeTap?: (nodeId: string, kind: string, label: string) => void;
+  onNodeAnchor: (rect: DOMRect, shape: string) => void;
   onNodeInfo?: (nodeId: string, kind: string, label: string) => void;
 };
 
@@ -45,6 +44,7 @@ type GraphNodeItemProps = {
   onNodeInfo?: (nodeId: string, kind: string, label: string) => void;
   presentation: PresentationStateService;
   onNodeTap?: (nodeId: string, kind: string, label: string) => void;
+  onNodeAnchor: (rect: DOMRect, shape: string) => void;
   testByEntity?: Record<string, DiagramEntityTestRecord>;
   testsVisible?: boolean;
   diffStatusMap?: DiffStatusMap;
@@ -106,7 +106,7 @@ function GraphNodeItem(props: GraphNodeItemProps) {
   const isElevated = () => hoverPhase() !== "idle";
   const zoomTier = () => computeZoomTier(props.node, props.zoom);
   const Card = () =>
-    hasChildren() ? CompoundCard : getCardComponent(props.node.kind);
+    getCardComponent(props.node.kind, hasChildren());
   const testRecord = () => {
     if (!props.testsVisible) return null;
     return props.testByEntity?.[props.node.id] ?? null;
@@ -168,7 +168,7 @@ function GraphNodeItem(props: GraphNodeItemProps) {
           return;
         }
         const el = event.currentTarget as HTMLElement;
-        captureClickRect(
+        props.onNodeAnchor(
           el.getBoundingClientRect(),
           resolveNodeShape(props.node.kind, hasChildren()),
         );
@@ -229,6 +229,7 @@ function GraphNodeItem(props: GraphNodeItemProps) {
                   transition={props.transition}
                   presentation={props.presentation}
                   onNodeTap={props.onNodeTap}
+            onNodeAnchor={props.onNodeAnchor}
                   onNodeInfo={props.onNodeInfo}
                   playableNodeIds={props.playableNodeIds}
                   testByEntity={props.testByEntity}
@@ -314,6 +315,7 @@ export function NodeLayer(props: NodeLayerProps) {
             transition={props.transition}
             presentation={props.presentation}
             onNodeTap={props.onNodeTap}
+            onNodeAnchor={props.onNodeAnchor}
             onNodeInfo={props.onNodeInfo}
             playableNodeIds={props.playableNodeIds}
             testByEntity={props.testByEntity}

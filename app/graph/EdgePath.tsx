@@ -1,8 +1,7 @@
 import { createMemo, onCleanup } from "solid-js";
 
-import type { ComposedRect } from "./PresentationStateService";
-import { registerEdgePath } from "./TransportStore";
-import type { GraphEdge } from "./layout/types";
+import { registerEdgePath } from "./edge-path-registry";
+import type { ComposedRect, GraphEdge } from "./layout/types";
 import { anchorForShape, type NodeShape } from "./layout/shapes";
 
 type EdgePathProps = {

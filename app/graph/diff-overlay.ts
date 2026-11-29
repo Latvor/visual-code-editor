@@ -1,6 +1,4 @@
-import type { DiagramDiffRecord, DiagramDiffStatus } from "../lib/diagram-data";
-
-export type DiffStatusMap = Map<string, DiagramDiffStatus>;
+import type { DiagramDiffRecord, DiagramDiffStatus, DiffStatusMap } from "../lib/diagram-elements";
 
 export function buildDiffStatusMap(diff: DiagramDiffRecord | null | undefined): DiffStatusMap {
   const map = new Map<string, DiagramDiffStatus>();

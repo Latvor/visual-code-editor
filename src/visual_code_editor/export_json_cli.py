@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
 """CLI: load workspace.json → export diagram JSON to stdout."""
 
+from __future__ import annotations
+
 import json
 import sys
-from pathlib import Path
-
-src_dir = str(Path(__file__).resolve().parent.parent.parent)
-if src_dir not in sys.path:
-    sys.path.insert(0, src_dir)
-
-from visual_code_editor.model.workspace import WorkspaceModel
-from visual_code_editor.model.organizational import Component, OrganizationalEdge
-from visual_code_editor.model.behavioral import Artifact, CodeBlock, Lifecycle, Stage, Step
-from visual_code_editor.model.crossrefs import CrossReference
-from visual_code_editor.render.workspace_bridge import workspace_to_site_model
-from visual_code_editor.export_json import export_diagram_json
 from dataclasses import fields as dc_fields
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from visual_code_editor.model.workspace import WorkspaceModel
 
 
 def _reconstruct(cls, data):
@@ -27,6 +22,11 @@ def _reconstruct(cls, data):
 
 
 def load_workspace(path: str) -> WorkspaceModel:
+    from visual_code_editor.model.behavioral import Artifact, CodeBlock, Lifecycle, Stage, Step
+    from visual_code_editor.model.crossrefs import CrossReference
+    from visual_code_editor.model.organizational import Component, OrganizationalEdge
+    from visual_code_editor.model.workspace import WorkspaceModel
+
     with open(path) as f:
         raw = json.load(f)
 
@@ -71,6 +71,9 @@ def main() -> None:
         print("Usage: export_json_cli.py <workspace.json>", file=sys.stderr)
         sys.exit(1)
 
+    from visual_code_editor.export_json import export_diagram_json
+    from visual_code_editor.render.workspace_bridge import workspace_to_site_model
+
     ws = load_workspace(sys.argv[1])
     site = workspace_to_site_model(ws)
     # Attach workspace behavioral data for scenario generation
@@ -84,4 +87,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     main()

@@ -2,7 +2,7 @@ import { createEffect, createRoot, createSignal, onCleanup, type Accessor } from
 import { createStore, reconcile } from "solid-js/store";
 import { createDerivedSpring } from "@solid-primitives/spring";
 
-import type { GraphDefinition, GraphNode } from "./layout/types";
+import type { ComposedRect, GraphDefinition, GraphNode } from "./layout/types";
 
 export type HoverPhase = "idle" | "hovered" | "settling";
 
@@ -15,15 +15,6 @@ export type PresentationState = {
 };
 
 export type PresentationPatch = Partial<PresentationState>;
-
-export type ComposedRect = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  centerX: number;
-  centerY: number;
-};
 
 type BaseLayout = {
   x: number;

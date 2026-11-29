@@ -24,3 +24,12 @@ export type GraphDefinition = {
   edges: GraphEdge[];
   direction?: "DOWN" | "RIGHT";
 };
+
+export type ComposedRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+};

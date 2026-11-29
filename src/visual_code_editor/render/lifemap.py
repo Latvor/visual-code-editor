@@ -5,16 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
-from visual_code_editor.model import WorkspaceModel
-from visual_code_editor.render.codemap import dsl_csv, dsl_quote
-from visual_code_editor.render.utils import write_text
-from visual_code_editor.render.workspace_bridge import workspace_to_site_model
-
-
-def _coerce_site(site_or_workspace: dict | WorkspaceModel) -> dict:
-    if isinstance(site_or_workspace, WorkspaceModel):
-        return workspace_to_site_model(site_or_workspace)
-    return site_or_workspace
+from visual_code_editor.render.utils import dsl_csv, dsl_quote, write_text
+from visual_code_editor.render.workspace_bridge import WorkspaceModel, coerce_site
 
 
 def _serialize_record(record: object) -> dict:
@@ -78,7 +70,7 @@ def _line_span(record: dict) -> str:
 
 
 def render_lifemap(site_or_workspace: dict | WorkspaceModel) -> str:
-    site = _coerce_site(site_or_workspace)
+    site = coerce_site(site_or_workspace)
     build_id = site.get("buildId", "")
     workspace_hash = site.get("workspaceSourceHash", "")
     lifecycles, stages, steps, artifacts, code_blocks = _behavioral_collections(site_or_workspace)

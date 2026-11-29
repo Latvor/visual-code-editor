@@ -281,7 +281,7 @@ def render_system_page(site: dict, system: dict) -> str:
     )
     article_attrs = [
         'class="detail-page"',
-        f'data-entity-kind="system"',
+        'data-entity-kind="system"',
         f'data-entity-id="{escape(system["id"])}"',
         f'data-cluster="{escape(system["cluster"])}"',
         f'data-entity-key="system:{escape(system["id"])}"',

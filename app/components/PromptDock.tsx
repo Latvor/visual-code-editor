@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createSignal } from "solid-js";
 
-import type { PromptSelectionItem } from "../graph/GraphSurface";
+import type { PromptSelectionItem } from "../graph/graph-selection";
 import { createOverlayFocus } from "../lib/a11y/createOverlayFocus";
 
 type PromptDockProps = {

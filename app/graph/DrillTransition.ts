@@ -1,55 +1,7 @@
-// UNWIRED as of 2026-04-21: card drill-downs now use the CSS route
-// transition path in GraphSurface.tsx. See governance/design/
-// graph-surface-rfc-v2.md:111-126. Do NOT re-import without first
-// addressing the non-reactive `checkActive()` / the self-target exit
-// tween bugs documented in .tmp/rca/diagram-transitions-missing-
-// response.md.
-import { createSignal } from "solid-js";
 import { produce } from "solid-js/store";
 
-import type { PresentationStateService, ComposedRect } from "./PresentationStateService";
-import type { GraphNode } from "./layout/types";
-
-// --- Transition context (survives route changes) ---
-
-export type TransitionContext = {
-  anchorRect: ComposedRect;
-  anchorNodeId: string;
-  direction: "drill" | "back";
-  anchorViewportRect?: DOMRect;
-  nodeShape?: string;
-};
-
-const [transitionContext, setTransitionContext] = createSignal<TransitionContext | null>(null);
-let lastClickedViewportRect: DOMRect | null = null;
-let lastClickedNodeShape: string | undefined;
-
-export function captureClickRect(viewportRect: DOMRect, shape?: string) {
-  lastClickedViewportRect = viewportRect;
-  lastClickedNodeShape = shape;
-}
-
-export function captureAnchor(
-  rect: ComposedRect,
-  nodeId: string,
-  direction: "drill" | "back",
-) {
-  setTransitionContext({
-    anchorRect: rect,
-    anchorNodeId: nodeId,
-    direction,
-    anchorViewportRect: lastClickedViewportRect ?? undefined,
-    nodeShape: lastClickedNodeShape,
-  });
-}
-
-export function consumeTransitionContext(): TransitionContext | null {
-  const ctx = transitionContext();
-  setTransitionContext(null);
-  lastClickedViewportRect = null;
-  lastClickedNodeShape = undefined;
-  return ctx;
-}
+import type { PresentationStateService } from "./PresentationStateService";
+import type { ComposedRect, GraphNode } from "./layout/types";
 
 // --- Lazy GSAP loader ---
 

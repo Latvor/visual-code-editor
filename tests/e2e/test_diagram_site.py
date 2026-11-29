@@ -1,8 +1,6 @@
 """E2E tests for the diagram site — lock behavior before SolidJS rewrite."""
 from __future__ import annotations
 
-import pytest
-
 
 # Helper: the root Cytoscape instances are in a JS closure (state.rootCy,
 # state.rootBehavioralCy), not on DOM elements. We can interact via the

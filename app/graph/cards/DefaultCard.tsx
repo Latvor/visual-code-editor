@@ -2,7 +2,7 @@ import { Show, createMemo } from "solid-js";
 
 import { getIconSvgByKind } from "../../lib/node-visuals";
 import { resolveNodeShape, shapeClassName } from "../layout/shapes";
-import type { GraphCardProps } from "./CardRegistry";
+import type { GraphCardProps } from "./card-types";
 import { hexToRgbTuple } from "./color";
 
 // Kinds that have per-kind CSS accent colors — don't override with data.color

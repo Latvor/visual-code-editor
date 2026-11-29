@@ -1,6 +1,7 @@
 import { batch, createEffect, createMemo, createSignal, onCleanup, type Accessor } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 
+import { lookupPathWithLength } from "./edge-path-registry";
 import type { GraphDefinition, GraphEdge } from "./layout/types";
 
 // --- Types ---
@@ -16,57 +17,10 @@ export type TransportToken = {
   lineage: string;
 };
 
-type EdgeMetrics = {
-  pathEl: SVGPathElement;
-  totalLength: number;
-  sourceNodeId: string;
-  targetNodeId: string;
-};
-
 const TOKEN_CAP = 64;
 const PULSE_DURATION_MS = 600;
 const STEP_QUANTUM_MS = 250;
 const DEFAULT_SPEED_PX_PER_MS = 0.2;
-
-// --- Scoped path registry ---
-
-const pathRegistries = new Map<string, Map<string, EdgeMetrics>>();
-
-function getRegistry(scope: string): Map<string, EdgeMetrics> {
-  let reg = pathRegistries.get(scope);
-  if (!reg) {
-    reg = new Map();
-    pathRegistries.set(scope, reg);
-  }
-  return reg;
-}
-
-export function registerEdgePath(edgeId: string, pathEl: SVGPathElement, source: string, target: string, scope = "graph") {
-  getRegistry(scope).set(edgeId, {
-    pathEl,
-    totalLength: 0, // computed lazily
-    sourceNodeId: source,
-    targetNodeId: target,
-  });
-}
-
-function getMetricsWithLength(metrics: EdgeMetrics): EdgeMetrics {
-  if (metrics.totalLength <= 0) {
-    try {
-      metrics.totalLength = metrics.pathEl.getTotalLength();
-    } catch { /* not in DOM */ }
-  }
-  return metrics;
-}
-
-function lookupPathWithLength(edgeId: string, scope: string): EdgeMetrics | undefined {
-  const m = getRegistry(scope).get(edgeId);
-  return m ? getMetricsWithLength(m) : undefined;
-}
-
-export function clearPathRegistry(scope = "graph") {
-  pathRegistries.get(scope)?.clear();
-}
 
 // --- Store ---
 

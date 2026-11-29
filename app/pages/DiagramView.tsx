@@ -1,8 +1,9 @@
 import { useNavigate, useParams } from "@tanstack/solid-router";
 import { Show, createEffect, createMemo } from "solid-js";
-import { useDiagramShellContext } from "../components/AppShell";
-import { captureAnchor } from "../graph/DrillTransition";
-import { useDiagramData, type DiagramData } from "../lib/diagram-data";
+import { useDiagramShellContext } from "../components/diagram-shell-context";
+import { captureAnchor } from "../graph/drill-transition-context";
+import { useDiagramData } from "../lib/diagram-data";
+import type { DiagramData } from "../lib/diagram-elements";
 
 type DiagramViewProps = {
   view: "organizational" | "behavioral" | "ui";
@@ -104,6 +105,7 @@ export function DiagramView(props: DiagramViewProps) {
 
   const openPanel = (panelKind: string, panelId: string, panelLabel?: string) => {
     navigate({
+      to: ".",
       search: (prev: SearchState) => {
         const next = {
           ...prev,

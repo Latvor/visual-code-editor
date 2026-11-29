@@ -13,7 +13,7 @@ export type CreateOverlayFocusOptions = {
   onEscape: () => void;
 };
 
-function isFocusable(el: HTMLElement | null): boolean {
+function isFocusable(el: HTMLElement | null): el is HTMLElement {
   if (!el || !el.isConnected) return false;
   if (el.closest("[hidden]")) return false;
   if (el.getClientRects().length === 0) return false;

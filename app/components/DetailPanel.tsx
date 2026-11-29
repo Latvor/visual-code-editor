@@ -1,9 +1,8 @@
 import type { JSX } from "solid-js";
 import { Show, For, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { useSearch, useNavigate, useParams } from "@tanstack/solid-router";
-import { WATCHER_URL } from "../lib/diagram-data";
-import { useDiagramData } from "../lib/diagram-data";
-import type { DiagramData, DiagramDetailRecord } from "../lib/diagram-data";
+import { WATCHER_URL } from "../lib/watcher-url";
+import type { DiagramData, DiagramDetailRecord } from "../lib/diagram-elements";
 import { createOverlayFocus } from "../lib/a11y/createOverlayFocus";
 import { rebaseArticleLinks, resolveLegacyLink } from "../lib/detail-panel-links";
 import { getNodeVisualByKind } from "../lib/node-visuals";
@@ -126,11 +125,10 @@ function resolveEndpointKind(rawKind: string | undefined): string | undefined {
   return rawKind;
 }
 
-export function DetailPanel() {
+export function DetailPanel(props: { data: DiagramData | undefined }) {
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const routeParams = useParams({ strict: false });
-  const diagramQuery = useDiagramData();
   const [htmlContent, setHtmlContent] = createSignal("");
   const [focusedBlockId, setFocusedBlockId] = createSignal<string | null>(null);
   let panelRef: HTMLElement | undefined;
@@ -145,7 +143,7 @@ export function DetailPanel() {
 
   // Look up the detail record and its href
   const detail = () => {
-    const d = diagramQuery.data;
+    const d = props.data;
     const id = panelId();
     if (!d || !id) return null;
     const result = d.details[id] ?? null;
@@ -172,7 +170,7 @@ export function DetailPanel() {
   });
 
   const codeBlocks = createMemo(() => {
-    const d = diagramQuery.data;
+    const d = props.data;
     const id = panelId();
     if (!d?.code?.byEntity || !id) return [];
     const blockIds = d.code.byEntity[id] ?? [];
@@ -182,7 +180,7 @@ export function DetailPanel() {
   });
 
   const panelScenarios = createMemo(() => {
-    const d = diagramQuery.data;
+    const d = props.data;
     const id = panelId();
     if (!d?.combined?.bindings || !id) return [];
     const scenarioIds = d.combined.bindings[id] ?? [];
@@ -199,7 +197,7 @@ export function DetailPanel() {
   // are in TDZ until the declaration line runs.
   const findEdgeElement = createMemo(() => {
     const id = panelId();
-    const data = diagramQuery.data;
+    const data = props.data;
     if (!id || !data) return null;
 
     const slices: Array<DiagramData["organizational"]["root"] | undefined> = [];
@@ -276,7 +274,7 @@ export function DetailPanel() {
   const edgeEndpoints = createMemo(() => {
     if (!isEdgePanel()) return null;
     const d = detail();
-    const details = diagramQuery.data?.details;
+    const details = props.data?.details;
     if (!details) return null;
 
     // Primary: use details record. Fallback: resolve from the graph element
@@ -316,11 +314,12 @@ export function DetailPanel() {
 
   const edgeScenarioCitationIndex = createMemo(() => {
     const byEdge = new Map<string, Map<string, EdgeScenarioRef>>();
-    const scenarios = diagramQuery.data?.combined?.scenarios;
+    const scenarios = props.data?.combined?.scenarios;
     if (!scenarios) return byEdge;
 
     for (const scenario of Object.values(scenarios)) {
       for (const beat of scenario.beats ?? []) {
+        if (beat.kind !== "path") continue;
         for (const edgeId of beat.edgeIds ?? []) {
           let scenarioMap = byEdge.get(edgeId);
           if (!scenarioMap) {
@@ -473,7 +472,7 @@ export function DetailPanel() {
       const systemId = anchor.getAttribute("data-system-id");
       const clusterId =
         anchor.getAttribute("data-cluster-id") ||
-        diagramQuery.data?.organizational.systems[systemId || ""]?.clusterId ||
+        props.data?.organizational.systems[systemId || ""]?.clusterId ||
         routeParams().clusterId;
       if (systemId && clusterId) {
         navigate({
@@ -484,7 +483,7 @@ export function DetailPanel() {
       return;
     }
 
-    const diagramData = diagramQuery.data;
+    const diagramData = props.data;
     if (!diagramData) return;
 
     const action = resolveLegacyLink(href, diagramData, routeParams());
@@ -494,6 +493,7 @@ export function DetailPanel() {
     } else if (action.type === "panel") {
       e.preventDefault();
       navigate({
+        to: ".",
         search: (prev: Record<string, unknown>) => ({
           ...prev,
           panelKind: action.panelKind,
@@ -507,6 +507,7 @@ export function DetailPanel() {
   const openEndpointPanel = (endpoint: EdgeEndpoint) => {
     if (!endpoint.available || !endpoint.kind) return;
     navigate({
+      to: ".",
       search: (prev: Record<string, unknown>) => ({
         ...prev,
         panelKind: endpoint.kind,
@@ -538,7 +539,7 @@ export function DetailPanel() {
   const viewDiagram = () => {
     const id = panelId();
     const kind = panelKind();
-    const data = diagramQuery.data;
+    const data = props.data;
     const currentParams = routeParams();
     if (!id || !kind) return;
 
@@ -591,6 +592,7 @@ export function DetailPanel() {
 
   const close = () => {
     navigate({
+      to: ".",
       search: clearPanelSearch,
     });
   };
@@ -813,7 +815,7 @@ export function DetailPanel() {
                         title={`Play: ${scenarioRef.scenario.title}`}
                         onClick={() => {
                           // Close panel first, then start playback
-                          navigate({ search: clearPanelSearch });
+                          navigate({ to: ".", search: clearPanelSearch });
                           window.dispatchEvent(new CustomEvent("play-scenario", {
                             detail: { behaviorId: scenarioRef.scenario.behaviorId },
                           }));

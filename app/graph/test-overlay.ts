@@ -1,4 +1,4 @@
-import type { DiagramEntityTestRecord } from "../lib/diagram-data";
+import type { DiagramEntityTestRecord } from "../lib/diagram-elements";
 
 export type CoverageBucket = "high" | "medium" | "low" | "none";
 

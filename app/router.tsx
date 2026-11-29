@@ -9,6 +9,7 @@ import { DiagramView } from "./pages/DiagramView";
 
 // Root layout
 const rootRoute = createRootRoute({
+  validateSearch: (search: Record<string, unknown>) => search,
   component: () => (
     <AppShell>
       <Outlet />

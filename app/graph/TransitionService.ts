@@ -56,8 +56,8 @@ function getMaxDelay(delayMap: Map<string, number>) {
 
 export function createTransitionService() {
   const [phase, setPhase] = createSignal<"idle" | "entering" | "exiting">("idle");
-  const [enteringNodeIds, setEnteringNodeIds] = createSignal<Set<string>>(new Set());
-  const [exitingNodeIds, setExitingNodeIds] = createSignal<Set<string>>(new Set());
+  const [enteringNodeIds, setEnteringNodeIds] = createSignal<Set<string>>(new Set<string>());
+  const [exitingNodeIds, setExitingNodeIds] = createSignal<Set<string>>(new Set<string>());
   const [nodeDelayMap, setNodeDelayMap] = createSignal<Map<string, number>>(new Map());
 
   let clearTimer: number | undefined;
@@ -69,8 +69,8 @@ export function createTransitionService() {
     }
 
     setPhase("idle");
-    setEnteringNodeIds(new Set());
-    setExitingNodeIds(new Set());
+    setEnteringNodeIds(new Set<string>());
+    setExitingNodeIds(new Set<string>());
     setNodeDelayMap(new Map());
   };
 
@@ -86,7 +86,7 @@ export function createTransitionService() {
     }
 
     setPhase("exiting");
-    setEnteringNodeIds(new Set());
+    setEnteringNodeIds(new Set<string>());
     setExitingNodeIds(new Set(nodes.map((node) => node.id)));
     setNodeDelayMap(buildDelayMap(nodes, anchor));
   };
@@ -105,7 +105,7 @@ export function createTransitionService() {
     const maxDelay = getMaxDelay(delays);
 
     setPhase("entering");
-    setExitingNodeIds(new Set());
+    setExitingNodeIds(new Set<string>());
     setEnteringNodeIds(new Set(nodes.map((node) => node.id)));
     setNodeDelayMap(delays);
 

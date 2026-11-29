@@ -1,6 +1,7 @@
 import { For, createMemo, onCleanup } from "solid-js";
-import { clearPathRegistry, registerEdgePath, type TransportStoreType } from "./TransportStore";
-import type { CombinedScenario, ScenarioBeat } from "./BehaviorPlayback";
+import { clearPathRegistry, registerEdgePath } from "./edge-path-registry";
+import type { TransportStoreType } from "./TransportStore";
+import type { CombinedScenario, ScenarioBeat } from "../lib/diagram-elements";
 
 type ScenarioBoxProps = {
   scenario: CombinedScenario;
@@ -171,14 +172,14 @@ export function ScenarioBox(props: ScenarioBoxProps) {
           {(node) => {
             const isActive = () => {
               const beat = activeBeat();
-              return beat?.fromNodeId === node.id || beat?.toNodeId === node.id;
+              return beat?.kind === "path" && (beat.fromNodeId === node.id || beat.toNodeId === node.id);
             };
             const wasVisited = () => {
               const idx = props.currentBeatIndex;
               const beats = props.scenario.beats;
               for (let i = 0; i <= idx; i++) {
                 const b = beats[i];
-                if (b?.fromNodeId === node.id || b?.toNodeId === node.id) return true;
+                if (b?.kind === "path" && (b.fromNodeId === node.id || b.toNodeId === node.id)) return true;
               }
               return false;
             };

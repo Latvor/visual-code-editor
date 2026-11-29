@@ -1,7 +1,7 @@
 import { useLocation } from "@tanstack/solid-router";
 import type { JSX } from "solid-js";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { WATCHER_URL } from "../lib/diagram-data";
+import { WATCHER_URL } from "../lib/watcher-url";
 
 type PanelPromptCodeBlock = {
   id: string;

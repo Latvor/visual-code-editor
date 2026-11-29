@@ -1,14 +1,14 @@
-import { Show, Portal } from "solid-js/web";
+import { Show, type ComponentProps } from "solid-js";
+import { Portal } from "solid-js/web";
 
 import { ControlIcon } from "../components/ControlIcon";
 import { createOverlayFocus } from "../lib/a11y/createOverlayFocus";
 import type { BehaviorPlaybackControllerType } from "./BehaviorPlayback";
 import { ScenarioBox } from "./ScenarioBox";
-import type { TransportStoreType } from "./TransportStore";
 
 type ShadowboxModalProps = {
   playback: BehaviorPlaybackControllerType;
-  transport: TransportStoreType;
+  transport: ComponentProps<typeof ScenarioBox>["transport"];
   onClose: () => void;
 };
 

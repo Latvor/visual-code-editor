@@ -1,4 +1,4 @@
-import type { DiagramData } from "./diagram-data";
+import type { DiagramData } from "./diagram-elements";
 
 export type LinkAction =
   | { type: "route"; to: string }

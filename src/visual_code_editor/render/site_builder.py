@@ -6,7 +6,6 @@ import shutil
 from pathlib import Path
 
 from visual_code_editor.assets import APP_JS, STYLESHEET
-from visual_code_editor.model import WorkspaceModel
 from visual_code_editor.render.pages import (
     render_agent_page,
     render_cluster_page,
@@ -18,7 +17,7 @@ from visual_code_editor.render.pages import (
     render_system_page,
 )
 from visual_code_editor.render.utils import write_text
-from visual_code_editor.render.workspace_bridge import workspace_to_site_model
+from visual_code_editor.render.workspace_bridge import WorkspaceModel, workspace_to_site_model
 
 
 def _swap_staged_site(staging_dir: Path, output_dir: Path) -> None:

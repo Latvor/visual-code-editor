@@ -1,12 +1,11 @@
-import { For, Show } from "solid-js";
+import { For, Show, type ComponentProps } from "solid-js";
 
 import type { BehaviorPlaybackControllerType } from "./BehaviorPlayback";
 import { PlaybackControls } from "./PlaybackControls";
-import type { TransportStoreType } from "./TransportStore";
 
 type ShadowboxChromeProps = {
   playback: BehaviorPlaybackControllerType;
-  transport: TransportStoreType;
+  transport: ComponentProps<typeof PlaybackControls>["transport"];
   onClose: () => void;
 };
 

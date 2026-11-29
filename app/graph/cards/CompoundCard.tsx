@@ -1,7 +1,7 @@
 import { Show, createMemo } from "solid-js";
 
 import { getIconSvgByKind } from "../../lib/node-visuals";
-import type { GraphCardProps } from "./CardRegistry";
+import type { GraphCardProps } from "./card-types";
 import { hexToRgbTuple } from "./color";
 
 export function CompoundCard(props: GraphCardProps) {

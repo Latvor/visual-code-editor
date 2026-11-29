@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
-import os
+import posixpath
 import re
 import textwrap
 from collections import defaultdict
@@ -83,7 +83,7 @@ def format_path(file_path: str) -> str:
 
 
 def rel_href(from_href: str, to_href: str) -> str:
-    return os.path.relpath(to_href, start=os.path.dirname(from_href) or ".")
+    return posixpath.relpath(to_href, start=posixpath.dirname(from_href) or ".")
 
 
 def collect_symbols_for_files(files: list[str]) -> list[dict]:
@@ -538,3 +538,12 @@ def page_document(
 def write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def dsl_quote(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def dsl_csv(values: list[object]) -> str:
+    items = [str(value) for value in values if str(value).strip()]
+    return ", ".join(items) if items else "-"

@@ -1,11 +1,9 @@
 import { useNavigate, useLocation, Link } from "@tanstack/solid-router";
 import {
-  createContext,
   createEffect,
   createMemo,
   createSignal,
   Show,
-  useContext,
   type ParentComponent,
 } from "solid-js";
 import { DetailPanel } from "./DetailPanel";
@@ -13,33 +11,16 @@ import { PromptDock } from "./PromptDock";
 import { SearchOverlay } from "./SearchOverlay";
 import { WatcherPanel } from "./WatcherPanel";
 import { buildDiffStatusMap } from "../graph/diff-overlay";
-import { GraphSurface, type GraphSelectionApi } from "../graph/GraphSurface";
+import { GraphSurface } from "../graph/GraphSurface";
+import type { GraphSelectionApi } from "../graph/graph-selection";
 import type { GraphDefinition } from "../graph/layout/types";
-import type { DiagramElementDefinition } from "../lib/diagram-elements";
+import { DiagramShellContext, type DiagramShellData } from "./diagram-shell-context";
 import {
   useWatchSubscription,
   type WatcherState,
 } from "../lib/live/useWatchSubscription";
-import { useDiagramData, WATCHER_URL } from "../lib/diagram-data";
-
-type DiagramShellData = {
-  elements: () => DiagramElementDefinition[];
-  mermaidText: () => string | undefined;
-  onNodeTap: (nodeId: string, kind: string, label: string) => void;
-  onEdgeTap: (edgeId: string, kind: string, label: string) => void;
-};
-
-export const DiagramShellContext = createContext<{
-  publish: (data: DiagramShellData) => void;
-}>();
-
-export function useDiagramShellContext() {
-  const context = useContext(DiagramShellContext);
-  if (!context) {
-    throw new Error("DiagramShellContext is only available inside AppShell.");
-  }
-  return context;
-}
+import { useDiagramData } from "../lib/diagram-data";
+import { WATCHER_URL } from "../lib/watcher-url";
 
 function sanitizeSearchGraph(
   graph: GraphDefinition | null | undefined,
@@ -213,7 +194,7 @@ export const AppShell: ParentComponent = (props) => {
     window.sessionStorage?.setItem("diffVisible", diffVisible() ? "true" : "false");
   });
 
-  const handleSkipToDiagram = (event) => {
+  const handleSkipToDiagram = (event: MouseEvent) => {
     if (!viewportRef) return;
     event.preventDefault();
     viewportRef.focus();
@@ -465,7 +446,7 @@ export const AppShell: ParentComponent = (props) => {
             <>
               {i > 0 && <span class="breadcrumb-sep">/</span>}
               {crumb.href && i < breadcrumbs().length - 1 ? (
-                <Link href={crumb.href} class="breadcrumb-item">
+                <Link to={crumb.href} class="breadcrumb-item">
                   {crumb.label}
                 </Link>
               ) : (
@@ -499,6 +480,7 @@ export const AppShell: ParentComponent = (props) => {
                 onNodeTap={(nodeId, kind, label) => {
                   if (searchActive()) {
                     navigate({
+                      to: ".",
                       search: (prev: Record<string, unknown>) => ({
                         ...prev,
                         panelKind: kind,
@@ -513,6 +495,7 @@ export const AppShell: ParentComponent = (props) => {
                 }}
                 onNodeInfo={(nodeId, kind, label) => {
                   navigate({
+                    to: ".",
                     search: (prev: Record<string, unknown>) => ({
                       ...prev,
                       panelKind: kind,
@@ -541,7 +524,7 @@ export const AppShell: ParentComponent = (props) => {
               </div>
             </div>
           </main>
-          <DetailPanel />
+          <DetailPanel data={diagramQuery.data} />
         </div>
         <PromptDock
           isOpen={promptDockOpen() && selectedPromptNodes().length > 0}

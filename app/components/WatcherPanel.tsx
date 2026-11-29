@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, Show, type Accessor } from "solid-js";
-import { WATCHER_URL } from "../lib/diagram-data";
+import { WATCHER_URL } from "../lib/watcher-url";
 import type { WatcherStatus } from "../lib/live/useWatchSubscription";
 import { createOverlayFocus } from "../lib/a11y/createOverlayFocus";
 

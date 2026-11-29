@@ -2,26 +2,20 @@
 
 from __future__ import annotations
 
-import json
 from collections import defaultdict
 from pathlib import Path
 
-from visual_code_editor.model import WorkspaceModel
 from visual_code_editor.render.utils import (
     SRC_DIR,
     collect_symbols_for_files,
+    dsl_csv as dsl_csv,
+    dsl_quote as dsl_quote,
     file_hash,
     module_display_label,
     module_sort_key,
     write_text,
 )
-from visual_code_editor.render.workspace_bridge import workspace_to_site_model
-
-
-def _coerce_site(site_or_workspace: dict | WorkspaceModel) -> dict:
-    if isinstance(site_or_workspace, WorkspaceModel):
-        return workspace_to_site_model(site_or_workspace)
-    return site_or_workspace
+from visual_code_editor.render.workspace_bridge import WorkspaceModel, coerce_site
 
 
 def _source_root(site: dict) -> Path:
@@ -37,15 +31,6 @@ def source_line_count(rel_path: str, source_root: Path | None = None) -> int:
         return len((root / rel_path).read_text(encoding="utf-8", errors="replace").splitlines())
     except OSError:
         return 0
-
-
-def dsl_quote(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False)
-
-
-def dsl_csv(values: list[object]) -> str:
-    items = [str(value) for value in values if str(value).strip()]
-    return ", ".join(items) if items else "-"
 
 
 def module_sort_tuple(module_name: str) -> tuple[int, str]:
@@ -167,7 +152,7 @@ def codemap_global_hash(site: dict) -> str:
 
 
 def render_codemap(site_or_workspace: dict | WorkspaceModel) -> str:
-    site = _coerce_site(site_or_workspace)
+    site = coerce_site(site_or_workspace)
     boundary_out, boundary_in = derive_boundary_maps(site)
     source_root = _source_root(site)
     lines = [

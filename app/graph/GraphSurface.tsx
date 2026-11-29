@@ -1,7 +1,7 @@
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, type Accessor } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 
-import type { DiagramEntityTestRecord } from "../lib/diagram-data";
-import type { DiagramElementDefinition } from "../lib/diagram-elements";
+import type { DiagramEntityTestRecord, DiffStatusMap, DiagramElementDefinition, CombinedData } from "../lib/diagram-elements";
+import type { GraphSelectionApi, PromptSelectionItem } from "./graph-selection";
 import {
   BaseEdgeLayer,
   EdgeHitLayer,
@@ -10,21 +10,16 @@ import {
 } from "./EdgeLayer";
 import { GraphViewport, type ViewportHandle } from "./GraphViewport";
 import { ShadowboxModal } from "./ShadowboxModal";
-import { createBehaviorPlaybackController, type CombinedData } from "./BehaviorPlayback";
+import { createSurfaceServices } from "./surface-services";
 import {
-  consumeTransitionContext,
   killActiveTransition,
   runDrillExit,
   runDrillEnter,
   runCollapseExit,
   runCollapseEnter,
 } from "./DrillTransition";
-import { createInteractionService } from "./InteractionService";
+import { captureClickRect, consumeTransitionContext } from "./drill-transition-context";
 import { NodeLayer } from "./NodeLayer";
-import { createPresentationStateService } from "./PresentationStateService";
-import { createTransportStore } from "./TransportStore";
-import { createTransitionService } from "./TransitionService";
-import type { DiffStatusMap } from "./diff-overlay";
 import { elementsToGraph, resolveGraphDirection } from "./layout/adapter";
 import { computeElkLayout } from "./layout/elk-layout";
 import type { GraphDefinition, GraphNode } from "./layout/types";
@@ -44,18 +39,6 @@ type GraphSurfaceProps = {
   testsVisible?: boolean;
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
-};
-
-export type PromptSelectionItem = {
-  id: string;
-  kind: string;
-  label: string;
-};
-
-export type GraphSelectionApi = {
-  selectedNodes: Accessor<PromptSelectionItem[]>;
-  toggleSelection: (nodeId: string) => void;
-  clearSelection: () => void;
 };
 
 const EMPTY_GRAPH: GraphDefinition = {
@@ -180,20 +163,11 @@ export function GraphSurface(props: GraphSurfaceProps) {
   const [fitVersion, setFitVersion] = createSignal(0);
 
   const activeGraph = createMemo(() => displayedGraph());
-  const interaction = createInteractionService(activeGraph);
-  const transition = createTransitionService();
-  const presentation = createPresentationStateService(activeGraph);
-  const transport = createTransportStore(activeGraph);
-  const modalTransport = createTransportStore(() => EMPTY_GRAPH, "modal");
+  const { interaction, transition, presentation, transport, modalTransport, playback } =
+    createSurfaceServices(activeGraph, () => EMPTY_GRAPH, () => props.scenarioData);
 
   let viewportHandle: ViewportHandle | undefined;
   let savedCameraState: import("d3-zoom").ZoomTransform | undefined;
-
-  const playback = createBehaviorPlaybackController(
-    () => props.scenarioData,
-    transport,
-    modalTransport,
-  );
 
   let transitionTimer: number | undefined;
   let enterAnimationFrame: number | undefined;
@@ -245,9 +219,10 @@ export function GraphSurface(props: GraphSurfaceProps) {
     }
 
     const ctx = consumeTransitionContext();
-    const exitAnchor = ctx?.anchorRect
+    const renderedAnchor = ctx && currentGraph.nodes.find((node) => node.id === ctx.anchorNodeId);
+    const exitAnchor = renderedAnchor?.position ?? (ctx
       ? { x: ctx.anchorRect.centerX, y: ctx.anchorRect.centerY }
-      : undefined;
+      : undefined);
 
     // CSS fallback
     const currentNodeIds = currentGraph.nodes.map((node) => node.id);
@@ -445,6 +420,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
           transition={transition}
           presentation={presentation}
           onNodeTap={props.onNodeTap}
+          onNodeAnchor={captureClickRect}
           onNodeInfo={props.onNodeInfo}
           playableNodeIds={playableNodeIds()}
           testByEntity={props.testByEntity}
