@@ -1,15 +1,7 @@
-/**
- * SSE subscription hook — connects to the watcher server and
- * invalidates TanStack Query cache on workspace changes.
- */
-
+/** Receives watcher events and refreshes the affected query families. */
 import { createSignal, onCleanup, onMount, type Accessor } from "solid-js";
 import { useQueryClient } from "@tanstack/solid-query";
-
-const WATCHER_URL =
-  typeof window !== "undefined"
-    ? (window as any).__WATCHER_URL || "http://localhost:3001"
-    : "http://localhost:3001";
+import { WATCHER_URL } from "../watcher-url";
 
 export type WatcherStatus = "connected" | "reconnecting" | "disconnected";
 
@@ -19,6 +11,31 @@ export type WatcherState = {
   refreshing: Accessor<boolean>;
 };
 
+function parseInvalidation(raw: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return;
+  }
+
+  if (parsed === null || typeof parsed !== "object") return;
+  const { watchId, buildId, changedPath, eventType, timestamp } = parsed as Record<string, unknown>;
+  if (
+    typeof watchId !== "string" || !watchId ||
+    typeof buildId !== "string" ||
+    typeof changedPath !== "string" || !changedPath ||
+    typeof eventType !== "string" || !eventType ||
+    typeof timestamp !== "string"
+  ) return;
+
+  const match = /^build-([1-9]\d*)$/.exec(buildId);
+  const build = Number(match?.[1]);
+  const time = Date.parse(timestamp);
+  if (!Number.isSafeInteger(build) || !Number.isFinite(time) || new Date(time).toISOString() !== timestamp) return;
+  return { watchId, build, time, timestamp };
+}
+
 export function useWatchSubscription(): WatcherState {
   const queryClient = useQueryClient();
   const [status, setStatus] = createSignal<WatcherStatus>("disconnected");
@@ -26,19 +43,38 @@ export function useWatchSubscription(): WatcherState {
   const [refreshing, setRefreshing] = createSignal(false);
 
   onMount(() => {
-    let eventSource: EventSource | null = null;
+    let eventSource: EventSource | undefined;
+    let listeners: AbortController | undefined;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let wasConnected = false;
+    const latestByWatch = new Map<string, { time: number; build: number }>();
+
+    const disconnect = () => {
+      listeners?.abort();
+      eventSource?.close();
+      listeners = undefined;
+      eventSource = undefined;
+    };
 
     const connect = () => {
       try {
-        eventSource = new EventSource(`${WATCHER_URL}/api/events`);
+        const source = new EventSource(`${WATCHER_URL}/api/events`);
+        eventSource = source;
+        listeners = new AbortController();
+        const options = { signal: listeners.signal };
 
-        eventSource.addEventListener("workspace-invalidated", (event) => {
-          const data = JSON.parse(event.data);
-          console.log("[watcher] workspace invalidated:", data);
-          setLastInvalidation(data.timestamp || new Date().toISOString());
+        source.addEventListener("workspace-invalidated", (event) => {
+          const update = parseInvalidation(event.data);
+          if (!update) return;
+
+          // Build numbering can restart when the watcher service restarts.
+          const latest = latestByWatch.get(update.watchId);
+          if (latest && (update.time < latest.time ||
+            (update.time === latest.time && update.build <= latest.build))) return;
+          latestByWatch.set(update.watchId, update);
+
+          setLastInvalidation(update.timestamp);
           setRefreshing(true);
           if (refreshTimer) clearTimeout(refreshTimer);
 
@@ -47,25 +83,21 @@ export function useWatchSubscription(): WatcherState {
           queryClient.invalidateQueries({ queryKey: ["detail"] });
 
           refreshTimer = setTimeout(() => setRefreshing(false), 2500);
-        });
+        }, options);
 
-        eventSource.addEventListener("connected", () => {
-          console.log("[watcher] SSE connected");
-          wasConnected = true;
-          setStatus("connected");
-        });
-
-        eventSource.onopen = () => {
+        const connected = () => {
           wasConnected = true;
           setStatus("connected");
         };
-
-        eventSource.onerror = () => {
-          eventSource?.close();
+        source.addEventListener("connected", connected, options);
+        source.addEventListener("open", connected, options);
+        source.addEventListener("error", () => {
+          disconnect();
           setStatus(wasConnected ? "reconnecting" : "disconnected");
           reconnectTimer = setTimeout(connect, 5000);
-        };
+        }, options);
       } catch {
+        disconnect();
         setStatus("disconnected");
         reconnectTimer = setTimeout(connect, 5000);
       }
@@ -74,7 +106,7 @@ export function useWatchSubscription(): WatcherState {
     connect();
 
     onCleanup(() => {
-      eventSource?.close();
+      disconnect();
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (refreshTimer) clearTimeout(refreshTimer);
     });
