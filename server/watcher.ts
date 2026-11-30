@@ -565,7 +565,10 @@ function spawnAgents(
     let sigkillTimer: ReturnType<typeof setTimeout> | undefined;
 
     const child = spawn("agents", ["-m", model, "-p", PROJECT_ROOT], {
-      detached: true,
+      // Keep the POSIX process group for timeout cleanup. Windows needs a
+      // non-detached child so windowsHide can prevent console creation.
+      detached: process.platform !== "win32",
+      windowsHide: true,
       shell: false,
       stdio: ["pipe", "pipe", "pipe"],
     });
