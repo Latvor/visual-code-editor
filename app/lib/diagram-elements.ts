@@ -191,6 +191,8 @@ export type DiagramData = {
   diffs?: DiagramDiffs;
   health?: DiagramGraphHealth;
   code?: DiagramCodeIndex;
+  /** `code-asset-canvas/1`: measured code assets for the Code canvas lens. */
+  codeCanvas?: unknown;
   details: Record<string, DiagramDetailRecord>;
 };
 

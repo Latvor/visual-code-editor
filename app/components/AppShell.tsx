@@ -7,6 +7,7 @@ import {
   Show,
   type ParentComponent,
 } from "solid-js";
+import { CodeCanvasLayer, readCodeCanvas } from "./code-canvas/CodeCanvasLayer";
 import { DetailPanel } from "./DetailPanel";
 import { HealthInspector } from "./HealthInspector";
 import { PromptDock } from "./PromptDock";
@@ -70,6 +71,7 @@ export const AppShell: ParentComponent = (props) => {
   const [testsVisible, setTestsVisible] = createSignal(initialTestsVisible());
   const [diffVisible, setDiffVisible] = createSignal(initialDiffVisible());
   const [healthVisible, setHealthVisible] = createSignal(initialHealthVisible());
+  const [codeVisible, setCodeVisible] = createSignal(initialSessionFlag("codeVisible"));
   const [inspectedHealth, setInspectedHealth] = createSignal<{ id: string; label: string } | null>(null);
   let viewportRef: HTMLElement | undefined;
   let searchRequestVersion = 0;
@@ -84,6 +86,11 @@ export const AppShell: ParentComponent = (props) => {
   function initialDiffVisible(): boolean {
     if (typeof window === "undefined") return false;
     return window.sessionStorage?.getItem("diffVisible") === "true";
+  }
+
+  function initialSessionFlag(key: string): boolean {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage?.getItem(key) === "true";
   }
 
   function initialHealthVisible(): boolean {
@@ -193,6 +200,8 @@ export const AppShell: ParentComponent = (props) => {
       onInspect: (id, label) => setInspectedHealth({ id, label }),
     };
   });
+  const codeCanvas = createMemo(() => readCodeCanvas(diagramQuery.data?.codeCanvas));
+  const codeLensOpen = createMemo(() => codeVisible() && !!codeCanvas() && !searchActive());
   const inspectedClassification = createMemo(() => {
     const entity = inspectedHealth();
     return entity ? healthOverlay()?.classificationFor(entity.id) : undefined;
@@ -223,6 +232,11 @@ export const AppShell: ParentComponent = (props) => {
   createEffect(() => {
     if (typeof window === "undefined") return;
     window.sessionStorage?.setItem("healthVisible", healthVisible() ? "true" : "false");
+  });
+
+  createEffect(() => {
+    if (typeof window === "undefined") return;
+    window.sessionStorage?.setItem("codeVisible", codeVisible() ? "true" : "false");
   });
 
   // The inspector describes one node of the current diagram; leaving the
@@ -418,6 +432,20 @@ export const AppShell: ParentComponent = (props) => {
                 <span>Health</span>
               </button>
             </Show>
+            <Show when={codeCanvas()}>
+              <button
+                type="button"
+                class="toolbar-button"
+                data-toolbar="code"
+                role="switch"
+                aria-checked={codeVisible()}
+                aria-label={`Code assets ${codeVisible() ? "on" : "off"}`}
+                onClick={() => setCodeVisible((value) => !value)}
+              >
+                <span class="toolbar-code-glyph" aria-hidden="true">{"▣"}</span>
+                <span>Code</span>
+              </button>
+            </Show>
             <button
               type="button"
               class="toolbar-button"
@@ -579,6 +607,17 @@ export const AppShell: ParentComponent = (props) => {
                 {props.children}
               </div>
             </div>
+            <Show when={codeLensOpen() && codeCanvas()}>
+              {(section) => (
+                <CodeCanvasLayer
+                  section={section()}
+                  data={diagramQuery.data}
+                  diffStatusMap={diffStatusMap()}
+                  healthLabelFor={(entity) => healthIndex().classificationFor(entity)?.label}
+                  pathname={pathname()}
+                />
+              )}
+            </Show>
             <HealthInspector
               entity={inspectedHealth()}
               classification={inspectedClassification()}

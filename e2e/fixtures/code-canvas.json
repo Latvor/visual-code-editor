@@ -1,0 +1,290 @@
+{
+  "format": "code-asset-canvas/1",
+  "repository": "replay-service",
+  "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+  "measuredAt": "2026-12-01T18:00:00Z",
+  "workspace": "replay",
+  "assets": [
+    {
+      "id": "asset-replay-normalizer",
+      "entity": "file-replay-normalizer.ts",
+      "kind": "code.hotspot",
+      "title": "Replay normalizer",
+      "path": "src/runtime/event_reconciliation_and_replay_normalizer.ts",
+      "live": "changing",
+      "metrics": {
+        "churn30d": 34,
+        "complexity": 41,
+        "owners": 2,
+        "debtScore": 27
+      },
+      "lastChange": "2026-11-30",
+      "algorithms": [
+        {
+          "symbol": "reconcileEvents",
+          "summary": "Merges out-of-order events by vector clock before replay.",
+          "complexity": 22
+        }
+      ]
+    },
+    {
+      "id": "file-router.ts",
+      "kind": "code.module",
+      "title": "Router",
+      "path": "src/runtime/router.ts",
+      "live": "steady",
+      "metrics": {
+        "fanIn": 6,
+        "fanOut": 3,
+        "owners": 2,
+        "complexity": 9,
+        "churn30d": 5
+      },
+      "lastChange": "2026-11-29"
+    },
+    {
+      "id": "asset-route-replay",
+      "entity": "file-router.ts",
+      "kind": "code.algorithm",
+      "title": "Replay routing",
+      "path": "src/runtime/router.ts",
+      "symbol": "routeReplay",
+      "live": "steady",
+      "metrics": {
+        "complexity": 14
+      },
+      "lastChange": "2026-11-29",
+      "algorithms": [
+        {
+          "symbol": "routeReplay",
+          "summary": "Consistent-hash routes each replay batch to one worker.",
+          "complexity": 14
+        }
+      ]
+    },
+    {
+      "id": "asset-replay-recovery",
+      "entity": "file-replay-worker.ts",
+      "kind": "code.capability",
+      "title": "Replay recovery",
+      "path": "src/runtime/replay-worker.ts",
+      "live": "testing",
+      "maturity": "emerging",
+      "metrics": {
+        "tests": 12,
+        "owners": 1
+      },
+      "lastChange": "2026-12-01"
+    },
+    {
+      "id": "asset-adapter-registry",
+      "entity": "file-adapter-registry.ts",
+      "kind": "code.debt",
+      "title": "Adapter registry",
+      "path": "src/connectors/adapter-registry.ts",
+      "live": "steady",
+      "metrics": {
+        "debtScore": 38,
+        "owners": 3,
+        "churn30d": 8,
+        "complexity": 17
+      },
+      "debtTrend": {
+        "metric": "Technical debt",
+        "unit": "points",
+        "points": [
+          {
+            "at": "2026-09-01",
+            "value": 22
+          },
+          {
+            "at": "2026-10-01",
+            "value": 27
+          },
+          {
+            "at": "2026-11-01",
+            "value": 31
+          },
+          {
+            "at": "2026-12-01",
+            "value": 38
+          }
+        ]
+      }
+    },
+    {
+      "id": "asset-slack-adapter",
+      "entity": "file-slack-adapter.ts",
+      "kind": "code.debt",
+      "title": "Slack adapter",
+      "path": "src/connectors/slack-adapter.ts",
+      "live": "steady",
+      "metrics": {
+        "debtScore": 21,
+        "owners": 1
+      },
+      "debtTrend": {
+        "metric": "Technical debt",
+        "unit": "points",
+        "points": [
+          {
+            "at": "2026-09-01",
+            "value": 30
+          },
+          {
+            "at": "2026-10-01",
+            "value": 28
+          },
+          {
+            "at": "2026-11-01",
+            "value": 24
+          },
+          {
+            "at": "2026-12-01",
+            "value": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "file-entry.ts",
+      "kind": "code.module",
+      "title": "Runtime entry",
+      "path": "src/runtime/entry.ts",
+      "live": "steady",
+      "metrics": {
+        "fanIn": 1,
+        "fanOut": 2,
+        "owners": 1
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "chg-replay-recovery",
+      "title": "Replay recovery worker",
+      "firstSeen": "2026-11-28",
+      "filesChanged": 9,
+      "linesAdded": 612,
+      "linesRemoved": 40,
+      "feature": true,
+      "assets": [
+        "asset-replay-recovery",
+        "asset-replay-normalizer"
+      ]
+    },
+    {
+      "id": "chg-router-hashing",
+      "title": "Router consistent hashing",
+      "firstSeen": "2026-11-26",
+      "filesChanged": 14,
+      "linesAdded": 210,
+      "linesRemoved": 188,
+      "feature": false,
+      "assets": [
+        "file-router.ts",
+        "asset-route-replay"
+      ]
+    },
+    {
+      "id": "chg-adapter-cleanup",
+      "title": "Adapter registry cleanup",
+      "firstSeen": "2026-11-20",
+      "filesChanged": 3,
+      "linesAdded": 40,
+      "linesRemoved": 95,
+      "feature": false,
+      "assets": [
+        "asset-adapter-registry"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "format": "capability-view/1",
+      "capability": "replay-recovery",
+      "title": "Recover replays after worker loss",
+      "subject": {
+        "domain": "business",
+        "key": "REQ-REPLAY-7"
+      },
+      "owner": "platform",
+      "maturity": "emerging",
+      "state": "partial",
+      "progress": {
+        "proven": "1/4",
+        "possible": "3/4"
+      },
+      "assets": [
+        {
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": null
+        }
+      ],
+      "deltas": [
+        {
+          "key": "chg-replay-recovery",
+          "summary": "Replay recovery worker lands behind a flag.",
+          "stage": "in-progress",
+          "trend": "rising"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "debt",
+          "measure": "debt-score",
+          "value": "27",
+          "limit": "30",
+          "detail": null
+        }
+      ],
+      "evidence": [],
+      "basis": null
+    },
+    {
+      "format": "capability-view/1",
+      "capability": "request-routing",
+      "title": "Route replay batches",
+      "subject": {
+        "domain": "code",
+        "repository": "replay-service",
+        "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+        "path": "src/runtime/router.ts",
+        "symbol": null
+      },
+      "owner": "runtime",
+      "maturity": "established",
+      "state": "settled",
+      "progress": null,
+      "assets": [
+        {
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/router.ts",
+          "symbol": null
+        }
+      ],
+      "deltas": [
+        {
+          "key": "chg-router-hashing",
+          "summary": "Consistent hashing replaces round robin.",
+          "stage": "landed",
+          "trend": "steady"
+        }
+      ],
+      "signals": [
+        {
+          "kind": "hotspot",
+          "measure": "churn-30d",
+          "value": "5",
+          "limit": "20",
+          "detail": null
+        }
+      ],
+      "evidence": [],
+      "basis": null
+    }
+  ]
+}

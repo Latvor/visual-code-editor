@@ -34,7 +34,7 @@ class WorkspaceModel:
         return {**self.components, **self.stores}
 
     def get_entity(self, entity_id: str) -> WorkspaceEntity | None:
-        """Resolve an entity ID across the shared workspace collections."""
+        """Resolve an entity ID across every workspace model collection."""
         collections = (
             self.components,
             self.stores,

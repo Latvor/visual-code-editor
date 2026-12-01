@@ -1,6 +1,6 @@
 # visual-code-editor
 
-Minimal package scaffold and shared workspace contract for dual-view code visualization.
+Minimal package scaffold and workspace model contract for dual-view code visualization.
 
 This repository currently provides:
 

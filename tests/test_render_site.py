@@ -90,7 +90,7 @@ def test_render_store_page_contains_expected_html() -> None:
     store = {
         "id": "workspace",
         "label": "Workspace",
-        "description": "Shared workspace data.",
+        "description": "Intent store data.",
         "what": "A shared store for intermediate state.",
         "location": ".cache/workspace",
         "tables": ["plans", "runs"],
