@@ -9,6 +9,7 @@ import {
   TransportLayer,
 } from "./EdgeLayer";
 import { GraphViewport, type ViewportHandle } from "./GraphViewport";
+import type { HealthOverlayBinding } from "./health-overlay";
 import { ShadowboxModal } from "./ShadowboxModal";
 import { createSurfaceServices } from "./surface-services";
 import {
@@ -39,6 +40,7 @@ type GraphSurfaceProps = {
   testsVisible?: boolean;
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
+  health?: HealthOverlayBinding;
 };
 
 const EMPTY_GRAPH: GraphDefinition = {
@@ -427,6 +429,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
           testsVisible={props.testsVisible}
           diffStatusMap={props.diffStatusMap}
           diffVisible={props.diffVisible}
+          health={props.health}
         />
         <EdgeHitLayer
           graph={activeGraph()}

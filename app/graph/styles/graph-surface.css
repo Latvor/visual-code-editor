@@ -1165,3 +1165,58 @@
   stroke-dasharray: 3 3;
   stroke-width: 1.5;
 }
+
+/* Graph health overlay — structural label from the gh13 classifier report.
+   The glyph is the primary (non-colour) encoding; tone only reinforces it. */
+.graph-node[data-health-tone] { --health-tone: #8b949e; }
+.graph-node[data-health-tone="calm"] { --health-tone: #3fb950; }
+.graph-node[data-health-tone="decompose"] { --health-tone: #d29922; }
+.graph-node[data-health-tone="protected"] { --health-tone: #58a6ff; }
+
+.graph-node-health-badge {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--health-tone);
+  border-radius: 9px;
+  background: rgba(13, 17, 23, 0.94);
+  color: var(--health-tone);
+  cursor: pointer;
+  z-index: 9;
+  pointer-events: auto;
+  line-height: 1;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.graph-node-health-badge:hover,
+.graph-node-health-badge.is-inspected {
+  background: var(--health-tone);
+  color: #0d1117;
+}
+
+.graph-node-health-badge:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, rgba(88, 166, 255, 0.95));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.graph-node[data-zoom-tier="dot"] > .graph-node-inner > .graph-node-health-badge {
+  display: none;
+}
+
+/* Only the actionable tone gets a ring, so healthy hubs with high fan-out stay quiet. */
+.graph-node[data-health-tone="decompose"]:not(.dimmed) > .graph-node-inner {
+  outline: 1.5px dashed rgba(210, 153, 34, 0.7);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.graph-node[data-diff-status="removed"] .graph-node-health-badge {
+  opacity: 0.5;
+}

@@ -3,15 +3,18 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  on,
   Show,
   type ParentComponent,
 } from "solid-js";
 import { DetailPanel } from "./DetailPanel";
+import { HealthInspector } from "./HealthInspector";
 import { PromptDock } from "./PromptDock";
 import { SearchOverlay } from "./SearchOverlay";
 import { WatcherPanel } from "./WatcherPanel";
 import { buildDiffStatusMap } from "../graph/diff-overlay";
 import { GraphSurface } from "../graph/GraphSurface";
+import type { HealthOverlayBinding } from "../graph/health-overlay";
 import type { GraphSelectionApi } from "../graph/graph-selection";
 import type { GraphDefinition } from "../graph/layout/types";
 import { DiagramShellContext, type DiagramShellData } from "./diagram-shell-context";
@@ -20,6 +23,7 @@ import {
   type WatcherState,
 } from "../lib/live/useWatchSubscription";
 import { useDiagramData } from "../lib/diagram-data";
+import { indexGraphHealth } from "../lib/graph-health";
 import { WATCHER_URL } from "../lib/watcher-url";
 
 function sanitizeSearchGraph(
@@ -65,6 +69,8 @@ export const AppShell: ParentComponent = (props) => {
   const [promptDockOpen, setPromptDockOpen] = createSignal(false);
   const [testsVisible, setTestsVisible] = createSignal(initialTestsVisible());
   const [diffVisible, setDiffVisible] = createSignal(initialDiffVisible());
+  const [healthVisible, setHealthVisible] = createSignal(initialHealthVisible());
+  const [inspectedHealth, setInspectedHealth] = createSignal<{ id: string; label: string } | null>(null);
   let viewportRef: HTMLElement | undefined;
   let searchRequestVersion = 0;
 
@@ -78,6 +84,11 @@ export const AppShell: ParentComponent = (props) => {
   function initialDiffVisible(): boolean {
     if (typeof window === "undefined") return false;
     return window.sessionStorage?.getItem("diffVisible") === "true";
+  }
+
+  function initialHealthVisible(): boolean {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage?.getItem("healthVisible") === "true";
   }
 
   const publish = (data: DiagramShellData) => {
@@ -171,6 +182,21 @@ export const AppShell: ParentComponent = (props) => {
   });
   const diffStatusMap = createMemo(() => buildDiffStatusMap(currentDiff()));
   const hasDiff = createMemo(() => !!currentDiff());
+  const healthIndex = createMemo(() => indexGraphHealth(diagramQuery.data?.health));
+  const hasHealth = createMemo(() => healthIndex().size > 0);
+  const healthOverlay = createMemo<HealthOverlayBinding | undefined>(() => {
+    if (!healthVisible() || !hasHealth()) return undefined;
+    const index = healthIndex();
+    return {
+      classificationFor: index.classificationFor,
+      inspectedId: () => inspectedHealth()?.id ?? null,
+      onInspect: (id, label) => setInspectedHealth({ id, label }),
+    };
+  });
+  const inspectedClassification = createMemo(() => {
+    const entity = inspectedHealth();
+    return entity ? healthOverlay()?.classificationFor(entity.id) : undefined;
+  });
 
   createEffect(() => {
     location().pathname;
@@ -192,6 +218,18 @@ export const AppShell: ParentComponent = (props) => {
   createEffect(() => {
     if (typeof window === "undefined") return;
     window.sessionStorage?.setItem("diffVisible", diffVisible() ? "true" : "false");
+  });
+
+  createEffect(() => {
+    if (typeof window === "undefined") return;
+    window.sessionStorage?.setItem("healthVisible", healthVisible() ? "true" : "false");
+  });
+
+  // The inspector describes one node of the current diagram; leaving the
+  // diagram or turning the overlay off closes it.
+  createEffect(on(pathname, () => setInspectedHealth(null), { defer: true }));
+  createEffect(() => {
+    if (!healthOverlay() || searchActive()) setInspectedHealth(null);
   });
 
   const handleSkipToDiagram = (event: MouseEvent) => {
@@ -363,6 +401,23 @@ export const AppShell: ParentComponent = (props) => {
                 <span>Diff</span>
               </button>
             </Show>
+            <Show when={hasHealth()}>
+              <button
+                type="button"
+                classList={{
+                  "toolbar-button": true,
+                }}
+                data-toolbar="health"
+                role="switch"
+                aria-checked={healthVisible()}
+                aria-label={`Graph health overlay ${healthVisible() ? "on" : "off"}`}
+                title={healthIndex().ruleEdition || "Graph health"}
+                onClick={() => setHealthVisible((value) => !value)}
+              >
+                <span class="toolbar-health-glyph" aria-hidden="true" />
+                <span>Health</span>
+              </button>
+            </Show>
             <button
               type="button"
               class="toolbar-button"
@@ -477,6 +532,7 @@ export const AppShell: ParentComponent = (props) => {
                 testsVisible={testsVisible()}
                 diffStatusMap={diffStatusMap()}
                 diffVisible={diffVisible()}
+                health={searchActive() ? undefined : healthOverlay()}
                 onNodeTap={(nodeId, kind, label) => {
                   if (searchActive()) {
                     navigate({
@@ -523,6 +579,12 @@ export const AppShell: ParentComponent = (props) => {
                 {props.children}
               </div>
             </div>
+            <HealthInspector
+              entity={inspectedHealth()}
+              classification={inspectedClassification()}
+              ruleEdition={healthIndex().ruleEdition}
+              onClose={() => setInspectedHealth(null)}
+            />
           </main>
           <DetailPanel data={diagramQuery.data} />
         </div>

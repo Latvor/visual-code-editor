@@ -8,6 +8,8 @@ import type { InteractionService } from "./InteractionService";
 import type { PresentationStateService } from "./PresentationStateService";
 import type { TransitionService } from "./TransitionService";
 import { getCardComponent } from "./cards/CardRegistry";
+import { HealthGlyph } from "./HealthGlyph";
+import { healthEncoding, type HealthOverlayBinding } from "./health-overlay";
 import type { GraphZoomTier } from "./cards/card-types";
 import type { GraphDefinition, GraphNode } from "./layout/types";
 import { coverageAlpha, coverageBucket, safeCoverage } from "./test-overlay";
@@ -29,6 +31,7 @@ type NodeLayerProps = {
   testsVisible?: boolean;
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
+  health?: HealthOverlayBinding;
   onNodeTap?: (nodeId: string, kind: string, label: string) => void;
   onNodeAnchor: (rect: DOMRect, shape: string) => void;
   onNodeInfo?: (nodeId: string, kind: string, label: string) => void;
@@ -49,6 +52,7 @@ type GraphNodeItemProps = {
   testsVisible?: boolean;
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
+  health?: HealthOverlayBinding;
   parentLeft?: number;
   parentTop?: number;
 };
@@ -119,6 +123,11 @@ function GraphNodeItem(props: GraphNodeItemProps) {
     return props.diffStatusMap?.get(props.node.id);
   };
   const isDiffGhost = () => diffStatus() === "removed";
+  const healthRecord = () => props.health?.classificationFor(props.node.id);
+  const health = () => {
+    const record = healthRecord();
+    return record ? healthEncoding(record.label) : undefined;
+  };
 
   const isFloating = () =>
     !hasChildren() &&
@@ -147,6 +156,8 @@ function GraphNodeItem(props: GraphNodeItemProps) {
       data-kind={props.node.kind}
       data-test-status={testStatus() ?? undefined}
       data-diff-status={diffStatus()}
+      data-health-label={health()?.label}
+      data-health-tone={health()?.tone}
       data-test-coverage={bucket() === "none" ? undefined : bucket()}
       data-zoom-tier={zoomTier()}
       style={{
@@ -217,6 +228,26 @@ function GraphNodeItem(props: GraphNodeItemProps) {
             </Show>
           </span>
         </Show>
+        <Show when={health()}>
+          {(encoding) => (
+            <button
+              type="button"
+              class="graph-node-health-badge"
+              classList={{
+                "is-inspected": props.health?.inspectedId() === props.node.id,
+              }}
+              title={encoding().title}
+              aria-label={`Graph health: ${encoding().title}. Inspect ${props.node.label}`}
+              aria-controls="health-inspector"
+              onClick={(event) => {
+                event.stopPropagation();
+                props.health?.onInspect(props.node.id, props.node.label);
+              }}
+            >
+              <HealthGlyph kind={encoding().glyph} />
+            </button>
+          )}
+        </Show>
         <div classList={{ "graph-node-float": true, "is-floating": isFloating() }}>
           <Dynamic component={Card()} node={props.node} zoomTier={zoomTier()}>
             <For each={sortNodes(childNodes())}>
@@ -236,6 +267,7 @@ function GraphNodeItem(props: GraphNodeItemProps) {
                   testsVisible={props.testsVisible}
                   diffStatusMap={props.diffStatusMap}
                   diffVisible={props.diffVisible}
+                  health={props.health}
                   parentLeft={absoluteLeft()}
                   parentTop={absoluteTop()}
                 />
@@ -322,6 +354,7 @@ export function NodeLayer(props: NodeLayerProps) {
             testsVisible={props.testsVisible}
             diffStatusMap={props.diffStatusMap}
             diffVisible={props.diffVisible}
+            health={props.health}
           />
         )}
       </For>

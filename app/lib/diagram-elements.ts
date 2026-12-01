@@ -1,3 +1,5 @@
+import type { DiagramGraphHealth } from "./graph-health";
+
 export type DiagramElementData = Record<string, unknown> & {
   id?: string;
   source?: string;
@@ -187,6 +189,7 @@ export type DiagramData = {
   combined?: CombinedData;
   tests?: DiagramTests;
   diffs?: DiagramDiffs;
+  health?: DiagramGraphHealth;
   code?: DiagramCodeIndex;
   details: Record<string, DiagramDetailRecord>;
 };
