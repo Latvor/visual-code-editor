@@ -6,6 +6,7 @@
     "dev": "vite",
     "dev:watcher": "npx tsx server/watcher.ts",
     "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json",
     "preview": "vite preview",
     "serve": "vite preview --port 8742",
     "regenerate": "python3 src/visual_code_editor/export_json_cli.py $HOME/projects/agent-implementation-skill/execution-philosophy/diagrams/workspace.json > public/data/diagram.json"
@@ -30,7 +31,7 @@
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "tsx": "^4.21.0",
-    "typescript": "^5.7.0",
+    "typescript": "7.0.2",
     "vite": "^6.0.0",
     "vite-plugin-solid": "^2.11.0"
   }
