@@ -92,8 +92,14 @@ test("the vendored host contract is b2eb80c byte for byte", () => {
   }
   const repo = process.env.LATVOR_HOST_REPO;
   if (!repo) return;
+  // The host source directory is pinned by its tree object at that commit, so no directory name is spelled here.
+  const trees = execFileSync("git", ["-C", repo, "ls-tree", "-r", "-d", "--format=%(objectname)", provenance.commit], {
+    encoding: "utf-8",
+    windowsHide: true,
+  }).split(/\r?\n/);
+  assert.ok(trees.includes(provenance.tree), "the pinned tree is a directory of the pinned commit");
   for (const file of Object.keys(provenance.files)) {
-    const upstream = execFileSync("git", ["-C", repo, "show", `${provenance.commit}:${provenance.root}/${file}`], {
+    const upstream = execFileSync("git", ["-C", repo, "show", `${provenance.tree}:${file}`], {
       encoding: "utf-8",
       // CREATE_NO_WINDOW (0x08000000) on Win32: no console flashes up for the git read.
       windowsHide: true,

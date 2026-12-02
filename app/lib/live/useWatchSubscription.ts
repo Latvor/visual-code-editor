@@ -1,7 +1,7 @@
 /** Receives watcher events and refreshes the affected query families. */
 import { createSignal, onCleanup, onMount, type Accessor } from "solid-js";
 import { useQueryClient } from "@tanstack/solid-query";
-import { WATCHER_URL } from "../watcher-url";
+import { WATCHER_URL, eventsUrl } from "../watcher-url";
 
 export type WatcherStatus = "connected" | "reconnecting" | "disconnected";
 
@@ -36,6 +36,17 @@ function parseInvalidation(raw: string) {
   return { watchId, build, time, timestamp };
 }
 
+/** The stream id the watcher names in its `connected` event, or null. */
+function parseStream(raw: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const stream = parsed && typeof parsed === "object" ? (parsed as { stream?: unknown }).stream : undefined;
+    return typeof stream === "string" && stream.length > 0 ? stream : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useWatchSubscription(): WatcherState {
   const queryClient = useQueryClient();
   const [status, setStatus] = createSignal<WatcherStatus>("disconnected");
@@ -48,6 +59,8 @@ export function useWatchSubscription(): WatcherState {
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let wasConnected = false;
+    let stream: string | null = null;
+    let lastSeq = 0;
     const latestByWatch = new Map<string, { time: number; build: number }>();
 
     const disconnect = () => {
@@ -59,22 +72,13 @@ export function useWatchSubscription(): WatcherState {
 
     const connect = () => {
       try {
-        const source = new EventSource(`${WATCHER_URL}/api/events`);
+        const source = new EventSource(eventsUrl(WATCHER_URL, stream && lastSeq > 0 ? { stream, seq: lastSeq } : null));
         eventSource = source;
         listeners = new AbortController();
         const options = { signal: listeners.signal };
 
-        source.addEventListener("workspace-invalidated", (event) => {
-          const update = parseInvalidation(event.data);
-          if (!update) return;
-
-          // Build numbering can restart when the watcher service restarts.
-          const latest = latestByWatch.get(update.watchId);
-          if (latest && (update.time < latest.time ||
-            (update.time === latest.time && update.build <= latest.build))) return;
-          latestByWatch.set(update.watchId, update);
-
-          setLastInvalidation(update.timestamp);
+        const refresh = (timestamp: string | null) => {
+          if (timestamp) setLastInvalidation(timestamp);
           setRefreshing(true);
           if (refreshTimer) clearTimeout(refreshTimer);
 
@@ -83,6 +87,31 @@ export function useWatchSubscription(): WatcherState {
           queryClient.invalidateQueries({ queryKey: ["detail"] });
 
           refreshTimer = setTimeout(() => setRefreshing(false), 2500);
+        };
+
+        source.addEventListener("workspace-invalidated", (event) => {
+          const seq = Number(event.lastEventId);
+          if (Number.isSafeInteger(seq) && seq > lastSeq) lastSeq = seq;
+          const update = parseInvalidation(event.data);
+          if (!update) return;
+
+          // Build numbering can restart when the watcher service restarts.
+          const latest = latestByWatch.get(update.watchId);
+          if (latest && (update.time < latest.time ||
+            (update.time === latest.time && update.build <= latest.build))) return;
+          latestByWatch.set(update.watchId, update);
+          refresh(update.timestamp);
+        }, options);
+
+        // More was missed than the watcher replays (or it restarted): refresh everything once.
+        source.addEventListener("replay-truncated", () => refresh(null), options);
+
+        source.addEventListener("connected", (event) => {
+          const next = parseStream((event as MessageEvent).data);
+          if (next && next !== stream) {
+            stream = next;
+            lastSeq = 0;
+          }
         }, options);
 
         const connected = () => {

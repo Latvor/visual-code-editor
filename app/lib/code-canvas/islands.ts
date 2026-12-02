@@ -423,7 +423,7 @@ export type PlacedGuide = {
 };
 
 /** The node on screen that stands for `id`: itself, or the nearest container drawn. */
-function standIn(islands: CodeIslands, onScreen: ReadonlySet<string>, id: string): string | null {
+export function standIn(islands: CodeIslands, onScreen: ReadonlySet<string>, id: string): string | null {
   let at: string | undefined = id;
   const seen = new Set<string>();
   while (at && !seen.has(at)) {

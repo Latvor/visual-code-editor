@@ -21,6 +21,7 @@ import type { PrimedAsk } from "./useCodeDomain";
 // domain's marks through this layer, its one door into the Code canvas.
 export { codeCanvasModel, readCodeCanvas };
 export { CodeMarkCard } from "./CodeMarkCard";
+export { RepoHealthScorecard } from "./RepoHealthScorecard";
 export { useCodeDomain } from "./useCodeDomain";
 export type { IslandsOverviewModel, OverviewIsland } from "./IslandsOverview";
 

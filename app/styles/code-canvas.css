@@ -1,6 +1,7 @@
 /* Code domain canvas: asset lens, hover cards, inspector and the floating intent bar. */
 
-.code-canvas-layer {
+.code-canvas-layer,
+.code-scorecard {
   --code-surface: linear-gradient(180deg, #0c121e, #111722);
   --code-line: var(--border, #30363d);
   --code-ink: var(--text, #e6edf3);
@@ -562,6 +563,128 @@
 .code-island[data-guided="true"] { border-color: var(--code-attention); box-shadow: 0 0 0 1px var(--code-attention); }
 .code-island-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-island-words { color: var(--code-muted); font-size: 0.72rem; }
+
+/* ---------------------------------------------------------------- repository health scorecard */
+
+/*
+ * A meter list: name, bar and figure per row. The fill carries the status, the
+ * track is a faint step of the same colour, and the grade letter and its word
+ * always sit beside it, so state never rests on colour alone.
+ */
+.code-scorecard {
+  --code-serious: #ec835a;
+  position: absolute;
+  right: 16px;
+  bottom: 20px;
+  z-index: 24;
+  width: 292px;
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: var(--code-surface);
+  color: var(--code-ink);
+  font-size: 0.8rem;
+}
+/* With the scorecard open, the intent bar centres in the canvas left of it rather than running under it. */
+[data-scorecard="open"] .latvor-intent {
+  left: calc(50% - 162px);
+  width: min(40rem, calc(100% - 356px));
+}
+.code-scorecard [data-tone="good"] { --tone: var(--code-keep); }
+.code-scorecard [data-tone="warning"] { --tone: var(--code-attention); }
+.code-scorecard [data-tone="serious"] { --tone: var(--code-serious); }
+.code-scorecard [data-tone="critical"] { --tone: var(--code-stuck); }
+.code-scorecard [data-tone="none"] { --tone: var(--code-muted); }
+.code-scorecard-head { display: flex; align-items: center; gap: 8px; }
+.code-scorecard-heading { margin: 0; flex: 1; font-weight: 600; }
+.code-scorecard-overall { display: inline-flex; align-items: baseline; gap: 6px; }
+.code-scorecard-overall::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  align-self: center;
+}
+.code-scorecard-overall-figure { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.code-scorecard-overall-grade { color: var(--code-muted); font-size: 0.72rem; }
+.code-scorecard-close {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--code-muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.code-scorecard-close:hover, .code-scorecard-close:focus-visible { color: var(--code-ink); background: rgba(255, 255, 255, 0.06); }
+.code-scorecard-axes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.code-scorecard-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 28px;
+  grid-template-areas: "name meter figure" "status status status" "words words words";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.code-scorecard-axis-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-scorecard-meter {
+  grid-area: meter;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  overflow: hidden;
+}
+.code-scorecard-meter-fill { display: block; height: 100%; border-radius: 4px; background: var(--tone); }
+.code-scorecard-axis-figure { grid-area: figure; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.code-scorecard-axis-status { grid-area: status; display: inline-flex; align-items: center; gap: 6px; color: var(--code-ink); font-size: 0.72rem; }
+.code-scorecard-grade {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border: 1px solid var(--tone);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.code-scorecard-axis-words { grid-area: words; color: var(--code-muted); font-size: 0.72rem; }
+.code-scorecard-subheading { margin: 4px 0 0; color: var(--code-muted); font-size: 0.72rem; }
+.code-scorecard-empty { margin: 0; color: var(--code-muted); font-size: 0.72rem; }
+.code-scorecard-actions { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: action; }
+.code-scorecard-actions > li { counter-increment: action; }
+.code-scorecard-action {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-areas: "n title" "n reason";
+  column-gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--code-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.code-scorecard-action::before { content: counter(action); grid-area: n; color: var(--code-muted); font-variant-numeric: tabular-nums; }
+.code-scorecard-action:hover { border-color: var(--code-line); }
+.code-scorecard-action:focus-visible { outline: 2px solid var(--code-accent); outline-offset: 1px; }
+.code-scorecard-action[aria-pressed="true"] { border-color: var(--code-accent); }
+.code-scorecard-action-title { grid-area: title; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-scorecard-action-reason { grid-area: reason; color: var(--code-muted); font-size: 0.72rem; }
+
+@media (forced-colors: active) {
+  .code-scorecard-meter { border: 1px solid CanvasText; }
+  .code-scorecard-meter-fill { background: CanvasText; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { animation: none; }

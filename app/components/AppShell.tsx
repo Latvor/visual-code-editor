@@ -4,12 +4,14 @@ import {
   createMemo,
   createSignal,
   on,
+  onCleanup,
   Show,
   type ParentComponent,
 } from "solid-js";
 import {
   CodeCanvasLayer,
   CodeMarkCard,
+  RepoHealthScorecard,
   codeCanvasModel,
   readCodeCanvas,
   useCodeDomain,
@@ -35,6 +37,7 @@ import {
   workspaceFor,
   type CanvasGuide,
 } from "../lib/code-canvas/islands";
+import { focusTarget, repoHealthScorecard, type ScorecardAction } from "../lib/code-canvas/scorecard";
 import { countWords } from "../lib/domain-canvas/host/features/field/fieldGraph";
 import type { HealthOverlayBinding } from "../graph/health-overlay";
 import type { GraphSelectionApi } from "../graph/graph-selection";
@@ -93,6 +96,7 @@ export const AppShell: ParentComponent = (props) => {
   const [diffVisible, setDiffVisible] = createSignal(initialDiffVisible());
   const [healthVisible, setHealthVisible] = createSignal(initialHealthVisible());
   const [codeVisible, setCodeVisible] = createSignal(initialSessionFlag("codeVisible"));
+  const [scorecardVisible, setScorecardVisible] = createSignal(initialSessionFlag("scorecardVisible"));
   const [inspectedHealth, setInspectedHealth] = createSignal<{ id: string; label: string } | null>(null);
   let viewportRef: HTMLElement | undefined;
   let searchRequestVersion = 0;
@@ -269,9 +273,21 @@ export const AppShell: ParentComponent = (props) => {
     const elements = searchActive() ? [] : (diagramData()?.elements() ?? []);
     return new Set(elements.flatMap((element) => (element.data?.id && !element.data.source ? [element.data.id] : [])));
   });
-  const placedGuide = createMemo(() =>
-    codeLensOpen() ? placeGuide(guide(), islands(), onScreen(), focusEntities()) : null,
-  );
+  // ---- The repository health scorecard: optional, over the canvas, its actions framing their island.
+  const scorecardOpen = createMemo(() => scorecardVisible() && !!codeModel() && !searchActive());
+  const scorecard = createMemo(() => (scorecardOpen() ? repoHealthScorecard(codeModel(), islands()) : null));
+  /** The action whose place the map shows now; lit on the canvas like the intent bar's focus. */
+  const [scorecardFocus, setScorecardFocus] = createSignal<{ assetId: string; entity: string } | null>(null);
+  createEffect(() => {
+    if (!scorecardOpen()) setScorecardFocus(null);
+  });
+  const placedGuide = createMemo(() => {
+    const lens = codeLensOpen();
+    const pinned = scorecardOpen() ? scorecardFocus()?.entity : undefined;
+    if (!lens && !pinned) return null;
+    const focus = [...(lens ? focusEntities() : []), ...(pinned ? [pinned] : [])];
+    return placeGuide(lens ? guide() : null, islands(), onScreen(), focus);
+  });
   createEffect(() => {
     if (!codeLensOpen()) setGuide(null);
   });
@@ -313,19 +329,54 @@ export const AppShell: ParentComponent = (props) => {
       })),
     };
   });
-  /** What the Code layer covers on the canvas now: the lens and inspector on the left, the bar and its answer below. */
+  /**
+   * What the Code layer covers on the canvas now: the lens and inspector on the left, the bar
+   * and its answer below, and the scorecard on the right.
+   */
   const canvasCover = () => {
     const frame = viewportRef?.getBoundingClientRect();
-    if (!frame || !codeLensOpen()) return {};
-    const right = (selector: string) => {
-      const box = viewportRef?.querySelector(selector)?.getBoundingClientRect();
-      return box && box.width > 0 ? box.right - frame.left : 0;
+    if (!frame) return {};
+    const box = (selector: string) => {
+      const found = viewportRef?.querySelector(selector)?.getBoundingClientRect();
+      return found && found.width > 0 ? found : null;
     };
-    const intent = viewportRef?.querySelector(".latvor-intent")?.getBoundingClientRect();
-    return {
-      left: Math.max(right(".code-lens"), right(".code-inspector")),
-      bottom: intent && intent.height > 0 ? frame.bottom - intent.top : 0,
+    const cover: { left?: number; right?: number; bottom?: number } = {};
+    if (codeLensOpen()) {
+      const right = (selector: string) => {
+        const found = box(selector);
+        return found ? found.right - frame.left : 0;
+      };
+      const intent = box(".latvor-intent");
+      cover.left = Math.max(right(".code-lens"), right(".code-inspector"));
+      cover.bottom = intent && intent.height > 0 ? frame.bottom - intent.top : 0;
+    }
+    const card = scorecardOpen() ? box(".code-scorecard") : null;
+    if (card) cover.right = frame.right - card.left;
+    return cover;
+  };
+  /** Frame the place an entity is drawn (itself, or the island around it); false until it is drawn. */
+  const frameEntity = (entity: string) => {
+    const target = focusTarget(islands(), onScreen(), entity);
+    return target?.kind === "zoom" ? (canvasScale()?.drill([target.id]) ?? false) : false;
+  };
+  let focusTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(focusTimer));
+  /**
+   * A scorecard action brings its island into view and lights it: framed where it is
+   * drawn, or opened one level down and framed once the diagram there is laid out.
+   */
+  const focusAction = (action: ScorecardAction) => {
+    clearTimeout(focusTimer);
+    setScorecardFocus({ assetId: action.assetId, entity: action.entity });
+    const target = focusTarget(islands(), onScreen(), action.entity);
+    if (!target || frameEntity(action.entity)) return;
+    if (target.kind === "open") enterIsland(target.id);
+    let attempts = 0;
+    const retry = () => {
+      if (scorecardFocus()?.assetId !== action.assetId || frameEntity(action.entity) || ++attempts >= 12) return;
+      focusTimer = setTimeout(retry, 250);
     };
+    focusTimer = setTimeout(retry, 250);
   };
   const codeCanvasGuide = (): CodeCanvasGuideBinding => ({
     guide: guide(),
@@ -383,6 +434,11 @@ export const AppShell: ParentComponent = (props) => {
   createEffect(() => {
     if (typeof window === "undefined") return;
     window.sessionStorage?.setItem("codeVisible", codeVisible() ? "true" : "false");
+  });
+
+  createEffect(() => {
+    if (typeof window === "undefined") return;
+    window.sessionStorage?.setItem("scorecardVisible", scorecardVisible() ? "true" : "false");
   });
 
   // The inspector describes one node of the current diagram; leaving the
@@ -591,6 +647,18 @@ export const AppShell: ParentComponent = (props) => {
                 <span class="toolbar-code-glyph" aria-hidden="true">{"▣"}</span>
                 <span>Code</span>
               </button>
+              <button
+                type="button"
+                class="toolbar-button"
+                data-toolbar="scorecard"
+                role="switch"
+                aria-checked={scorecardVisible()}
+                aria-label={`Repository health scorecard ${scorecardVisible() ? "on" : "off"}`}
+                onClick={() => setScorecardVisible((value) => !value)}
+              >
+                <span class="toolbar-scorecard-glyph" aria-hidden="true">{"◔"}</span>
+                <span>Scorecard</span>
+              </button>
             </Show>
             <button
               type="button"
@@ -691,6 +759,7 @@ export const AppShell: ParentComponent = (props) => {
             ref={viewportRef}
             tabIndex={-1}
             aria-label="Diagram"
+            data-scorecard={scorecard() ? "open" : undefined}
             style={{ position: "relative" }}
           >
             <div style={{ position: "relative" }}>
@@ -783,6 +852,16 @@ export const AppShell: ParentComponent = (props) => {
                   onHold={codeDomain.hold}
                   onRelease={codeDomain.release}
                   onClose={codeDomain.close}
+                />
+              )}
+            </Show>
+            <Show when={scorecard()}>
+              {(card) => (
+                <RepoHealthScorecard
+                  scorecard={card()}
+                  focusedAsset={scorecardFocus()?.assetId ?? null}
+                  onFocus={focusAction}
+                  onClose={() => setScorecardVisible(false)}
                 />
               )}
             </Show>

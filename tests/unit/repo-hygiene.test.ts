@@ -32,6 +32,33 @@ test("no tracked file names a rejected product", () => {
   assert.deepEqual(found, []);
 });
 
+// LB5: retired terms, matched as whole words anywhere, inside paths too. Spelled in pieces as above.
+const RETIRED_TERMS = [["se", "ats?"], ["work", "room"], ["os", "tina"], ["stanza", "turn"], ["head", "land"], ["lem", "nis"], ["tes", "saly"], ["vin", "cula"], ["tan", "zura"]].map(([a, b]) => a + b);
+
+test("no retired term anywhere, in a file or its path (LB5)", () => {
+  const pattern = new RegExp(`\\b(${RETIRED_TERMS.join("|")})\\b`, "i");
+  const found = tracked
+    .filter((path) => !SKIP.has(path))
+    .flatMap((path) => [
+      ...(pattern.test(path) ? [path] : []),
+      ...(TEXT.test(path)
+        ? text(path)
+            .split("\n")
+            .flatMap((line, index) => (pattern.test(line) ? [`${path}:${index + 1}`] : []))
+        : []),
+    ]);
+  assert.deepEqual(found, []);
+});
+
+test("no cloud vendor the platform has ruled out: no AWS SDKs or imports", () => {
+  const manifest = JSON.parse(text("package.json"));
+  const dependencies = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
+  assert.deepEqual(dependencies.filter((name) => /^(@aws-sdk\/|aws-sdk$|aws-amplify|@aws-amplify\/|amazon-)/i.test(name)), []);
+  const usage = /["'](@aws-sdk\/[\w-]+|aws-sdk|boto3|botocore)["']|^\s*(import|from)\s+(boto3|botocore)\b/m;
+  const found = tracked.filter((path) => /\.(ts|tsx|js|mjs|cjs|py|toml)$/i.test(path) && !SKIP.has(path) && usage.test(text(path)));
+  assert.deepEqual(found, []);
+});
+
 test("no SQLite anywhere: no database files, drivers or imports (FD-34)", () => {
   assert.deepEqual(tracked.filter((path) => /\.(db|sqlite3?|db3)$/i.test(path)), []);
   const manifest = JSON.parse(text("package.json"));

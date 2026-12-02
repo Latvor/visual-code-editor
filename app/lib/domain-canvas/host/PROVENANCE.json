@@ -1,7 +1,7 @@
 {
   "source": "managed-ai-coordination",
   "commit": "b2eb80c167eb7608a81f55a53732be62f7953a12",
-  "root": "applications/workroom/src",
+  "tree": "9fe2f6ecbadd47ead98d7639cb09e97711f02e20",
   "files": {
     "features/domains/types.ts": "ec49faa2a8de9c93f286f40eee6073c0007083cac9db97e469dc13d4e307089a",
     "features/domains/registry.ts": "3d01aa13009df35a732a71cf96cfde2ce3c0d7276cbe0d5728dba32ea179d8f1",

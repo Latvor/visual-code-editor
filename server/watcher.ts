@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ActivityLog, grantCovers, readGrant, type Grant } from "./activity";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = join(__dirname, ".watch-config.json");
@@ -108,27 +109,84 @@ app.use(cors());
 app.use(express.json());
 
 const watches = new Map<string, WatchEntry>();
-const sseClients = new Set<express.Response>();
 let buildCounter = 0;
 
 // --- SSE ---
 
-function broadcast(event: string, data: Record<string, unknown>) {
-  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const client of sseClients) {
-    client.write(payload);
+/** A connected viewer and the watches it reads. */
+type Viewer = { res: express.Response; grant: Grant };
+const viewers = new Set<Viewer>();
+/** Names this process's event numbering, so a viewer that returns after a restart refreshes in full. */
+const STREAM_ID = randomUUID();
+/** Unsent bytes a viewer may fall behind by before it is dropped; it comes back and replays within budget. */
+const MAX_PENDING_BYTES = 256 * 1024;
+const activity = new ActivityLog({
+  maxEntries: parseInt(process.env.WATCHER_ACTIVITY_ENTRIES || "", 10) || 1000,
+  replayBudget: parseInt(process.env.WATCHER_REPLAY_BUDGET || "", 10) || 64,
+});
+
+function send(viewer: Viewer, frame: string) {
+  if (viewer.res.writableLength > MAX_PENDING_BYTES) {
+    viewers.delete(viewer);
+    viewer.res.end();
+    return;
+  }
+  viewer.res.write(frame);
+}
+
+/** Record an event for one watch and send it to every viewer whose grant covers that watch. */
+function publish(watchId: string, event: string, data: Record<string, unknown>) {
+  const entry = activity.append(watchId, event, { watchId, ...data });
+  for (const viewer of viewers) {
+    if (grantCovers(viewer.grant, watchId)) send(viewer, entry.frame);
   }
 }
 
-app.get("/api/events", (_req, res) => {
+function frame(event: string, data: Record<string, unknown>) {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+function wholeNumber(value: unknown): number | null {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (typeof text !== "string" || !/^\d{1,15}$/.test(text)) return null;
+  return Number(text);
+}
+
+// `?watch=a,b` scopes the stream; `?after=<seq>&stream=<id>` (or Last-Event-ID) is a returning viewer.
+app.get("/api/events", (req, res) => {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
   });
-  res.write("event: connected\ndata: {}\n\n");
-  sseClients.add(res);
-  _req.on("close", () => sseClients.delete(res));
+  const viewer: Viewer = { res, grant: readGrant(req.query.watch) };
+  res.write(frame("connected", { stream: STREAM_ID, head: activity.head }));
+
+  const afterSeq = wholeNumber(req.query.after) ?? wholeNumber(req.headers["last-event-id"]);
+  if (afterSeq !== null) {
+    const stream = typeof req.query.stream === "string" ? req.query.stream : STREAM_ID;
+    if (stream !== STREAM_ID) {
+      res.write(frame("replay-truncated", { reason: "restarted", skipped: null, head: activity.head }));
+    } else {
+      const missed = activity.replay(viewer.grant, afterSeq);
+      if (missed.skipped > 0) {
+        res.write(frame("replay-truncated", { reason: "budget", skipped: missed.skipped, head: missed.head }));
+      }
+      for (const entry of missed.entries) res.write(entry.frame);
+    }
+  }
+
+  viewers.add(viewer);
+  req.on("close", () => viewers.delete(viewer));
+});
+
+// Pages of activity, newest first, under a cut fixed by the first page.
+app.get("/api/activity", (req, res) => {
+  const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null;
+  const limit = wholeNumber(req.query.limit) ?? 50;
+  const page = activity.page(readGrant(req.query.watch), cursor, limit);
+  if (!page.ok) return res.status(page.status).json({ error: page.error, code: page.code });
+  res.json({ items: page.items, next: page.next, cut: page.cut, olderEvicted: page.olderEvicted, stream: STREAM_ID });
 });
 
 // --- Watch CRUD ---
@@ -165,38 +223,7 @@ app.post("/api/watch", async (req, res) => {
   }
 
   const id = randomUUID();
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const watcher = chokidar.watch(watchPath, {
-    ignoreInitial: true,
-    ignored: /(^|[\/\\])\../,
-  });
-
-  const entry: WatchEntry = {
-    id,
-    path: watchPath,
-    debounceMs,
-    createdAt: new Date().toISOString(),
-    watcher,
-  };
-
-  watcher.on("all", (eventType, filePath) => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      const buildId = `build-${++buildCounter}`;
-      entry.lastEvent = new Date().toISOString();
-
-      broadcast("workspace-invalidated", {
-        watchId: id,
-        buildId,
-        changedPath: filePath,
-        eventType,
-        timestamp: entry.lastEvent,
-      });
-    }, debounceMs);
-  });
-
-  watches.set(id, entry);
+  startWatch({ id, path: watchPath, debounceMs, createdAt: new Date().toISOString() });
   await persistConfig();
 
   res.status(201).json({ id, path: watchPath, debounceMs });
@@ -210,10 +237,42 @@ app.delete("/api/watch/:id", async (req, res) => {
 
   await entry.watcher.close();
   watches.delete(req.params.id);
+  // Its history leaves the activity window, and continuations naming it stop working.
+  activity.revoke(entry.id);
+  for (const viewer of viewers) {
+    if (viewer.grant !== "*" && viewer.grant.includes(entry.id)) send(viewer, frame("grant-revoked", { watchId: entry.id }));
+  }
   await persistConfig();
 
   res.json({ deleted: true });
 });
+
+/** Watch a path and publish one debounced invalidation per burst of changes. */
+function startWatch(config: WatchConfig) {
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  const watcher = chokidar.watch(config.path, {
+    ignoreInitial: true,
+    ignored: /(^|[\/\\])\../,
+  });
+  const entry: WatchEntry = { ...config, watcher };
+
+  watcher.on("all", (eventType, filePath) => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      const buildId = `build-${++buildCounter}`;
+      entry.lastEvent = new Date().toISOString();
+      publish(config.id, "workspace-invalidated", {
+        buildId,
+        changedPath: filePath,
+        eventType,
+        timestamp: entry.lastEvent,
+      });
+    }, config.debounceMs);
+  });
+
+  watches.set(config.id, entry);
+  return entry;
+}
 
 // --- Config persistence ---
 
@@ -230,31 +289,7 @@ async function loadConfig() {
     const configs: WatchConfig[] = JSON.parse(raw);
     for (const config of configs) {
       if (!existsSync(config.path)) continue;
-
-      let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-      const watcher = chokidar.watch(config.path, {
-        ignoreInitial: true,
-        ignored: /(^|[\/\\])\../,
-      });
-
-      const entry: WatchEntry = { ...config, watcher };
-
-      watcher.on("all", (eventType, filePath) => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          const buildId = `build-${++buildCounter}`;
-          entry.lastEvent = new Date().toISOString();
-          broadcast("workspace-invalidated", {
-            watchId: config.id,
-            buildId,
-            changedPath: filePath,
-            eventType,
-            timestamp: entry.lastEvent,
-          });
-        }, config.debounceMs);
-      });
-
-      watches.set(config.id, entry);
+      startWatch(config);
     }
   } catch {
     // No config file yet — that's fine
@@ -951,6 +986,7 @@ await loadConfig();
 app.listen(PORT, () => {
   console.log(`Watcher server on http://localhost:${PORT}`);
   console.log(`  SSE endpoint: http://localhost:${PORT}/api/events`);
+  console.log(`  Activity pages: http://localhost:${PORT}/api/activity`);
   console.log(`  Watch API: http://localhost:${PORT}/api/watch`);
   console.log(`  Active watches: ${watches.size}`);
 });
