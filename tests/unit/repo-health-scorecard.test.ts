@@ -103,15 +103,16 @@ test("nothing measured reads as not measured, never as healthy", () => {
   assert.deepEqual(card.actions, []);
 });
 
-test("per-asset risk and structure stay between 0 and 1", () => {
+test("measured per-asset risk and structure stay between 0 and 1", () => {
   const { model, islands } = read();
   for (const asset of model.assets) {
     const held = islands.graph.nodes.find((node) => node.id === asset.structure.entity)?.state === "waiting";
     const risk = bugRiskOf(asset, held);
     const penalty = structuralPenaltyOf(asset);
-    assert.ok(risk >= 0 && risk <= 1 && penalty >= 0 && penalty <= 1, asset.record.id);
+    assert.ok(risk === null || (risk >= 0 && risk <= 1), asset.record.id);
+    assert.ok(penalty === null || (penalty >= 0 && penalty <= 1), asset.record.id);
     if (asset.live === "failing") assert.equal(risk, 1);
-    if (held) assert.ok(risk >= 0.5);
+    if (held) assert.ok(risk !== null && risk >= 0.5);
   }
 });
 

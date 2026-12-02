@@ -28,6 +28,7 @@ export type ScorecardAxis = {
   status: string;
   /** What the score rests on, in a few words. */
   words: string;
+  coverage: { measured: number; total: number };
 };
 
 export type ScorecardAction = {
@@ -37,7 +38,7 @@ export type ScorecardAction = {
   /** Why, in a few words: "Tests failing now", "Debt 38, rising". */
   reason: string;
   axis: ScorecardAxisId;
-  /** Points the axis would regain if this asset were clean. */
+  /** Estimated impact on the repository, used to order local actions. */
   impact: number;
   /** The diagram entity the asset is drawn as. */
   entity: string;
@@ -90,36 +91,63 @@ export function gradeOf(score: number): ScorecardGrade {
 const TONE: Record<ScorecardGrade, ScorecardTone> = { A: "good", B: "good", C: "warning", D: "serious", E: "critical" };
 const STATUS: Record<ScorecardTone, string> = { good: "Healthy", warning: "Watch", serious: "At risk", critical: "Critical" };
 
-function axis(id: ScorecardAxisId, score: number | null, words: string): ScorecardAxis {
-  if (score === null) return { id, label: AXIS_LABEL[id], score: null, grade: null, tone: null, status: "Not measured", words };
+function axis(id: ScorecardAxisId, score: number | null, words: string, measured: number, total: number): ScorecardAxis {
+  const details = { id, label: AXIS_LABEL[id], words, coverage: { measured, total } };
+  if (score === null) return { ...details, score: null, grade: null, tone: null, status: "Not measured" };
   const rounded = Math.round(Math.min(100, Math.max(0, score)));
   const grade = gradeOf(rounded);
-  return { id, label: AXIS_LABEL[id], score: rounded, grade, tone: TONE[grade], status: STATUS[TONE[grade]], words };
+  return { ...details, score: rounded, grade, tone: TONE[grade], status: STATUS[TONE[grade]] };
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const debtScore = (mean: number) => (100 * DEBT_HALF) / (DEBT_HALF + mean);
-const heatOf = (asset: CodeAssetState) => (asset.record.metrics.churn30d ?? 0) * (asset.record.metrics.complexity ?? 0);
-const couplingOf = (asset: CodeAssetState) => (asset.record.metrics.fanIn ?? 0) + (asset.record.metrics.fanOut ?? 0);
+function heatOf(asset: CodeAssetState): number | null {
+  const { churn30d, complexity } = asset.record.metrics;
+  return churn30d == null || complexity == null ? null : churn30d * complexity;
+}
+
+function couplingOf(asset: CodeAssetState): number | null {
+  const { fanIn, fanOut } = asset.record.metrics;
+  return fanIn == null || fanOut == null ? null : fanIn + fanOut;
+}
 
 function rising(asset: CodeAssetState): boolean {
   const points = asset.record.debtTrend?.points ?? [];
   return points.length >= 2 && (points.at(-1)?.value ?? 0) > (points[0]?.value ?? 0);
 }
 
-/** One asset's bug risk, 0 to 1: failing is all of it; otherwise its heat, at least half when held up by a failing piece. */
-export function bugRiskOf(asset: CodeAssetState, heldUp: boolean): number {
-  if (asset.live === "failing") return 1;
-  const heat = heatOf(asset);
-  const fromHeat = heat > 0 ? heat / (heat + HEAT_HALF) : 0;
-  return heldUp ? Math.max(0.5, fromHeat) : fromHeat;
+function hasFailed(asset: CodeAssetState): boolean {
+  return asset.live === "failing" || asset.verification.state === "failing";
 }
 
-/** One asset's structural problem, 0 to 1: its Graph Health label or its coupling, whichever weighs more. */
-export function structuralPenaltyOf(asset: CodeAssetState): number {
-  const label = asset.healthLabel ? (LABEL_WEIGHT[asset.healthLabel] ?? 0) : 0;
+/** One asset's bug risk, or null when it has no measured heat or status. */
+export function bugRiskOf(asset: CodeAssetState, heldUp: boolean): number | null {
+  if (hasFailed(asset)) return 1;
+  const heat = heatOf(asset);
+  const fromHeat = heat === null ? null : heat / (heat + HEAT_HALF);
+  if (heldUp) return Math.max(0.5, fromHeat ?? 0);
+  return fromHeat ?? (asset.verification.state === "verified" ? 0 : null);
+}
+
+/** The larger measured structural penalty, or null when both sources are missing. */
+export function structuralPenaltyOf(asset: CodeAssetState): number | null {
+  const label = asset.healthLabel === "healthy" ? 0 : LABEL_WEIGHT[asset.healthLabel ?? ""];
   const coupling = couplingOf(asset);
-  return Math.max(label, coupling > 0 ? coupling / (coupling + COUPLING_HALF) : 0);
+  if (coupling === null) return label ?? null;
+  return Math.max(label ?? 0, coupling / (coupling + COUPLING_HALF));
+}
+
+function measurePenalties(assets: readonly CodeAssetState[], read: (asset: CodeAssetState) => number | null) {
+  const values = new Map<string, number>();
+  let total = 0;
+  for (const asset of assets) {
+    const value = read(asset);
+    if (value === null) continue;
+    values.set(asset.record.id, value);
+    total += value;
+  }
+  const count = values.size;
+  return { values, count, score: count > 0 ? 100 * (1 - total / count) : null };
 }
 
 /**
@@ -133,41 +161,47 @@ export function repoHealthScorecard(model: CodeCanvasModel | null, islands: Code
   const heldUp = (asset: CodeAssetState) => stateOf.get(asset.structure.entity) === "waiting";
 
   // Technical debt: the mean debt of the assets that report it, on a curve that is 50 at DEBT_HALF.
-  const indebted = assets.filter((asset) => (asset.record.metrics.debtScore ?? 0) > 0);
-  const debtTotal = indebted.reduce((sum, asset) => sum + (asset.record.metrics.debtScore ?? 0), 0);
-  const debtMean = indebted.length > 0 ? debtTotal / indebted.length : 0;
-  const risingCount = indebted.filter(rising).length;
+  const measuredDebt = assets.filter((asset) => asset.record.metrics.debtScore != null);
+  const debtTotal = measuredDebt.reduce((sum, asset) => sum + (asset.record.metrics.debtScore ?? 0), 0);
+  const debtMean = measuredDebt.length > 0 ? debtTotal / measuredDebt.length : 0;
+  const risingCount = measuredDebt.filter(rising).length;
   const debtAxis = axis(
     "debt",
-    indebted.length > 0 ? debtScore(debtMean) : null,
-    indebted.length > 0
-      ? `${plural(indebted.length, "asset")}, ${debtTotal} points${risingCount > 0 ? `, ${risingCount} rising` : ""}`
+    measuredDebt.length > 0 ? debtScore(debtMean) : null,
+    measuredDebt.length > 0
+      ? `${plural(measuredDebt.length, "asset")}, ${debtTotal} points${risingCount > 0 ? `, ${risingCount} rising` : ""}`
       : "No debt measured",
+    measuredDebt.length,
+    n,
   );
 
-  // Bug risk: the mean risk across every asset.
-  const risks = new Map(assets.map((asset) => [asset.record.id, bugRiskOf(asset, heldUp(asset))]));
-  const failing = assets.filter((asset) => asset.live === "failing").length;
-  const hotspots = assets.filter((asset) => heatOf(asset) >= HEAT_HALF).length;
-  const held = assets.filter((asset) => asset.live !== "failing" && heldUp(asset)).length;
+  const risks = measurePenalties(assets, (asset) => bugRiskOf(asset, heldUp(asset)));
+  const failing = assets.filter(hasFailed).length;
+  const hotspots = assets.filter((asset) => (heatOf(asset) ?? 0) >= HEAT_HALF).length;
+  const held = assets.filter((asset) => !hasFailed(asset) && heldUp(asset)).length;
   const riskWords = [
     failing > 0 ? `${failing} failing` : "",
     hotspots > 0 ? plural(hotspots, "hotspot") : "",
     held > 0 ? `${held} held up` : "",
   ].filter(Boolean);
-  const riskTotal = [...risks.values()].reduce((sum, value) => sum + value, 0);
-  const riskAxis = axis("risk", n > 0 ? 100 * (1 - riskTotal / n) : null, n > 0 ? riskWords.join(" · ") || "Nothing failing or hot" : "No code measured");
+  const riskAxis = axis(
+    "risk",
+    risks.score,
+    risks.count > 0 ? riskWords.join(" · ") || "Nothing failing or hot" : "No risk measured",
+    risks.count,
+    n,
+  );
 
-  // Structural health: the mean structural problem across every asset.
-  const penalties = new Map(assets.map((asset) => [asset.record.id, structuralPenaltyOf(asset)]));
+  const penalties = measurePenalties(assets, structuralPenaltyOf);
   const labelled = assets.filter((asset) => (LABEL_WEIGHT[asset.healthLabel ?? ""] ?? 0) > 0).length;
-  const coupled = assets.filter((asset) => couplingOf(asset) >= COUPLING_HALF).length;
+  const coupled = assets.filter((asset) => (couplingOf(asset) ?? 0) >= COUPLING_HALF).length;
   const structureWords = [labelled > 0 ? `${labelled} flagged by Graph Health` : "", coupled > 0 ? `${coupled} tightly coupled` : ""].filter(Boolean);
-  const penaltyTotal = [...penalties.values()].reduce((sum, value) => sum + value, 0);
   const structureAxis = axis(
     "structure",
-    n > 0 ? 100 * (1 - penaltyTotal / n) : null,
-    n > 0 ? structureWords.join(" · ") || "No structural flags" : "No code measured",
+    penalties.score,
+    penalties.count > 0 ? structureWords.join(" · ") || "No structural flags" : "No structure measured",
+    penalties.count,
+    n,
   );
 
   const axes = [debtAxis, riskAxis, structureAxis];
@@ -179,8 +213,8 @@ export function repoHealthScorecard(model: CodeCanvasModel | null, islands: Code
     const options: { axis: ScorecardAxisId; impact: number; title: string; reason: string }[] = [];
     const m = asset.record.metrics;
     const label = asset.record.title;
-    if ((m.debtScore ?? 0) > 0 && indebted.length > 0) {
-      const without = (debtTotal - (m.debtScore ?? 0)) / indebted.length;
+    if (m.debtScore != null && m.debtScore > 0) {
+      const without = (debtTotal - m.debtScore) / measuredDebt.length;
       options.push({
         axis: "debt",
         impact: debtScore(without) - debtScore(debtMean),
@@ -188,14 +222,16 @@ export function repoHealthScorecard(model: CodeCanvasModel | null, islands: Code
         reason: `Debt ${m.debtScore}${rising(asset) ? ", rising" : ""}`,
       });
     }
-    const risk = risks.get(asset.record.id) ?? 0;
+    const risk = risks.values.get(asset.record.id) ?? 0;
     if (risk > 0) {
       const reason =
         asset.live === "failing"
           ? "Tests failing now"
-          : heldUp(asset) && heatOf(asset) < HEAT_HALF
-            ? "Held up by a failing piece"
-            : `Churn ${m.churn30d ?? 0} × complexity ${m.complexity ?? 0}`;
+          : hasFailed(asset)
+            ? "Observed verification failure"
+            : heldUp(asset) && (heatOf(asset) ?? 0) < HEAT_HALF
+              ? "Held up by a failing piece"
+              : `Churn ${m.churn30d} × complexity ${m.complexity}`;
       options.push({
         axis: "risk",
         impact: (100 * risk) / n,
@@ -203,7 +239,7 @@ export function repoHealthScorecard(model: CodeCanvasModel | null, islands: Code
         reason,
       });
     }
-    const penalty = penalties.get(asset.record.id) ?? 0;
+    const penalty = penalties.values.get(asset.record.id) ?? 0;
     if (penalty > 0) {
       const flagged = (LABEL_WEIGHT[asset.healthLabel ?? ""] ?? 0) >= penalty;
       options.push({
