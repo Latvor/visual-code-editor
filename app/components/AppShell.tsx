@@ -31,12 +31,17 @@ import {
   codeFieldGraph,
   codeGuide,
   codeIslands,
+  codeNeighborhoodInput,
   entitiesOfObject,
+  islandVerificationWords,
   islandWords,
+  neighborhoodViews,
   placeGuide,
   workspaceFor,
   type CanvasGuide,
 } from "../lib/code-canvas/islands";
+import { computeNeighborhoods, type NeighborhoodState } from "../lib/code-canvas/neighborhoods";
+import { countVerification, verificationWords } from "../lib/code-canvas/verification";
 import { focusTarget, repoHealthScorecard, type ScorecardAction } from "../lib/code-canvas/scorecard";
 import { countWords } from "../lib/domain-canvas/host/features/field/fieldGraph";
 import type { HealthOverlayBinding } from "../graph/health-overlay";
@@ -257,6 +262,20 @@ export const AppShell: ParentComponent = (props) => {
       }),
     ),
   );
+  // ---- Semantic neighbourhoods: which evidence coheres, over native ids, whatever the containment.
+  // Each refresh is one cut; the previous state carries lineage and the consecutive-cut count.
+  const neighborhoodInput = createMemo(() =>
+    codeNeighborhoodInput({ entities: entities(), links: diagramLinks(diagramQuery.data), model: codeModel() }),
+  );
+  const neighborhoods = createMemo<NeighborhoodState | null>(
+    (previous) => computeNeighborhoods(neighborhoodInput(), previous).state,
+    null,
+  );
+  const labelOf = (entity: string) => diagramQuery.data?.details[entity]?.label ?? entity;
+  const neighborhoodList = createMemo(() => neighborhoodViews(neighborhoods(), neighborhoodInput().entityOf, labelOf));
+  /** The neighbourhood whose pieces are lit on the map, and the entity a walk gap points at. */
+  const [litNeighborhood, setLitNeighborhood] = createSignal<string | null>(null);
+  const [gapFocus, setGapFocus] = createSignal<string | null>(null);
   /** The workspace the route is in (null at the farthest view): the deepest id the path names. */
   const currentWorkspace = createMemo(() => {
     const ids = [...pathname().matchAll(/\/(?:clusters|systems|lifecycles|stages|screens)\/([^/]+)/g)].map((match) =>
@@ -285,11 +304,16 @@ export const AppShell: ParentComponent = (props) => {
     const lens = codeLensOpen();
     const pinned = scorecardOpen() ? scorecardFocus()?.entity : undefined;
     if (!lens && !pinned) return null;
-    const focus = [...(lens ? focusEntities() : []), ...(pinned ? [pinned] : [])];
+    const lit = lens ? (neighborhoodList().find((group) => group.id === litNeighborhood())?.entities ?? []) : [];
+    const gap = lens ? gapFocus() : null;
+    const focus = [...(lens ? focusEntities() : []), ...lit, ...(gap ? [gap] : []), ...(pinned ? [pinned] : [])];
     return placeGuide(lens ? guide() : null, islands(), onScreen(), focus);
   });
   createEffect(() => {
-    if (!codeLensOpen()) setGuide(null);
+    if (codeLensOpen()) return;
+    setGuide(null);
+    setLitNeighborhood(null);
+    setGapFocus(null);
   });
   /** Open a workspace or island, one level down, the way pressing its node on the diagram does. */
   const enterIsland = (id: string) => {
@@ -302,6 +326,16 @@ export const AppShell: ParentComponent = (props) => {
     const model = islands();
     const current = currentWorkspace();
     const named = guide();
+    const code = codeModel();
+    const verification = (id: string) => islandVerificationWords(model, code, id);
+    const groups = neighborhoodList()
+      .filter((group) => !(level === "L1" && current) || group.entities.some((entity) => workspaceFor(model, entity) === current))
+      .map((group) => ({
+        id: group.id,
+        title: group.title,
+        words: `${group.entities.length} piece${group.entities.length === 1 ? "" : "s"} · ${verificationWords(countVerification(code?.verification, group.entities))}`,
+        lit: group.id === litNeighborhood(),
+      }));
     if (level === "L1" && current) {
       return {
         heading: SCALE_WORDS.L1,
@@ -311,9 +345,11 @@ export const AppShell: ParentComponent = (props) => {
             id: island.id,
             title: island.title,
             words: islandWords(model, island.id),
+            verification: verification(island.id),
             current: pathname().includes(`/${encodeURIComponent(island.id)}`),
             guided: named?.islands.includes(island.id) ?? false,
           })),
+        neighborhoods: groups,
       };
     }
     return {
@@ -322,11 +358,13 @@ export const AppShell: ParentComponent = (props) => {
         id: workspace.id,
         title: workspace.title,
         words: workspace.counts ? countWords(workspace.counts) : "Not read yet",
+        verification: verification(workspace.id),
         current: workspace.id === current,
         guided:
           (named?.shores.includes(workspace.id) ?? false) ||
           (named?.islands.some((id) => model.islands.find((island) => island.id === id)?.workspace === workspace.id) ?? false),
       })),
+      neighborhoods: groups,
     };
   });
   /**
@@ -352,6 +390,8 @@ export const AppShell: ParentComponent = (props) => {
     }
     const card = scorecardOpen() ? box(".code-scorecard") : null;
     if (card) cover.right = frame.right - card.left;
+    const walk = codeLensOpen() ? box(".code-walk") : null;
+    if (walk) cover.right = Math.max(cover.right ?? 0, frame.right - walk.left);
     return cover;
   };
   /** Frame the place an entity is drawn (itself, or the island around it); false until it is drawn. */
@@ -398,6 +438,12 @@ export const AppShell: ParentComponent = (props) => {
     onClose: () => setGuide(null),
     overview: islandsOverview(),
     onEnter: enterIsland,
+    onNeighborhood: (id) => setLitNeighborhood((now) => (now === id ? null : id)),
+    onFocusEntity(entity) {
+      setGapFocus(entity);
+      frameEntity(entity);
+    },
+    labelOf,
   });
   const inspectedClassification = createMemo(() => {
     const entity = inspectedHealth();

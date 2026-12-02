@@ -12,6 +12,16 @@
 // marks (one per file or symbol) are kept for L2 and L3, so the far views stay
 // a map rather than a scatter of dots.
 //
+// A piece is done only when something verified it (a passing test run or a
+// passing walk with nothing left open). A piece nothing was read about is
+// `unknown`, never quietly done: no signal is not a pass.
+//
+// Islands follow the diagram's containment, which answers "which container
+// owns this piece". The semantic neighbourhoods beside them answer "which
+// evidence coheres": they are computed over the pieces' versioned native
+// information ids and the typed relations between them, so renaming or
+// regrouping a container leaves them where they are.
+//
 // The same reading answers intent-bar questions. A question about a goal or a
 // hold-up goes to the host's own `guideFor`, over a field graph the editor
 // builds from the diagram: containers are goals, everything else is a piece,
@@ -45,7 +55,10 @@ import {
 } from "../domain-canvas/host/features/field/fieldGraph";
 import type { FieldLayout, IslandLayout, MarkLayout } from "../domain-canvas/host/features/field/shapes";
 import type { CanvasObjectDescriptor, DiagramEntity } from "./atlas";
+import { diagramInformation, informationOf, type InformationRef } from "./information";
 import type { CodeCanvasModel } from "./model";
+import type { NeighborhoodInput, NeighborhoodRecord, NeighborhoodRelation, NeighborhoodState } from "./neighborhoods";
+import { countVerification, verificationOf, verificationWords } from "./verification";
 
 // The editor reaches the host's guide only through this module.
 export {
@@ -166,20 +179,27 @@ function liveByEntity(model: CodeCanvasModel | null): Map<string, "stuck" | "mov
   return out;
 }
 
+/** The entities that are places (not links), and which of them are pieces rather than containers. */
+function placesOf(all: readonly DiagramEntity[]) {
+  const entities = all.filter((entity) => !LINK_KINDS.has(entity.kind ?? ""));
+  const ids = new Set(entities.map((entity) => entity.id));
+  const parents = new Set(entities.flatMap((entity) => (entity.parent && ids.has(entity.parent) ? [entity.parent] : [])));
+  const isContainer = (entity: DiagramEntity) => parents.has(entity.id) || CONTAINER_KINDS.has(entity.kind ?? "");
+  const pieces = new Set(entities.filter((entity) => !isContainer(entity)).map((entity) => entity.id));
+  return { entities, ids, pieces };
+}
+
 /**
  * The whole diagram as one field graph the host's guide reads. Containers
  * (anything another entity is drawn in) are goals; every other entity is a
  * piece. A failing piece is stuck; a piece changing now is moving; a piece
  * that rests on a stuck one, directly or through others, is held up
- * (waiting); the rest is in use. Links between pieces become `depends`
- * edges, so the guide walks exactly the dependencies the diagram draws.
+ * (waiting); a piece something verified is in use; any other piece is
+ * unknown. Links between pieces become `depends` edges, so the guide walks
+ * exactly the dependencies the diagram draws.
  */
 export function codeFieldGraph(input: CodeFieldInput): FieldGraph {
-  const entities = input.entities.filter((entity) => !LINK_KINDS.has(entity.kind ?? ""));
-  const ids = new Set(entities.map((entity) => entity.id));
-  const parents = new Set(entities.flatMap((entity) => (entity.parent && ids.has(entity.parent) ? [entity.parent] : [])));
-  const isContainer = (entity: DiagramEntity) => parents.has(entity.id) || CONTAINER_KINDS.has(entity.kind ?? "");
-  const pieces = new Set(entities.filter((entity) => !isContainer(entity)).map((entity) => entity.id));
+  const { entities, ids, pieces } = placesOf(input.entities);
 
   const edges: FieldEdge[] = [];
   const seenEdge = new Set<string>();
@@ -212,7 +232,8 @@ export function codeFieldGraph(input: CodeFieldInput): FieldGraph {
     if (live.get(id) === "stuck") return "stuck";
     if (live.get(id) === "moving" || recent.has(id)) return "moving";
     if (held.has(id)) return "waiting";
-    return "done";
+    // Only evidence makes a piece done; with none read it is unknown, not green.
+    return verificationOf(input.model?.verification, id).state === "verified" ? "done" : "unknown";
   };
 
   const nodes: FieldNode[] = entities.map((entity) => {
@@ -336,6 +357,20 @@ export function islandWords(islands: CodeIslands, islandId: string): string {
   const island = islands.islands.find((item) => item.id === islandId);
   const members = new Set(island?.pieces ?? []);
   return countWords(countField({ ...islands.graph, nodes: islands.graph.nodes.filter((node) => members.has(node.id)) }));
+}
+
+/** The pieces inside an island, or inside every island of a workspace. */
+export function piecesUnder(islands: CodeIslands, id: string): string[] {
+  const own = islands.islands.filter((island) => island.id === id || island.workspace === id);
+  return [...new Set(own.flatMap((island) => island.pieces))];
+}
+
+/**
+ * How verified the pieces under an island or workspace are, and every gap a
+ * walk left open in them: "2 verified · 5 unknown · 1 unread route · 1 unexercised".
+ */
+export function islandVerificationWords(islands: CodeIslands, model: CodeCanvasModel | null, id: string): string {
+  return verificationWords(countVerification(model?.verification, piecesUnder(islands, id)));
 }
 
 /** The workspace a diagram node sits in (itself, for a workspace), or null. */
@@ -512,5 +547,102 @@ export function entitiesOfObject(model: CodeCanvasModel | null, objectId: string
   return change.assets.flatMap((id) => {
     const entity = model.byId.get(id)?.structure.entity;
     return entity ? [entity] : [];
+  });
+}
+
+// ------------------------------------------------------------------ semantic neighbourhoods
+
+export type CodeNeighborhoodSource = {
+  entities: readonly DiagramEntity[];
+  links: readonly CodeLink[];
+  model: CodeCanvasModel | null;
+};
+
+export type CodeNeighborhoodInput = NeighborhoodInput & {
+  /** The entity that draws each native id taking part. */
+  entityOf: ReadonlyMap<string, string>;
+};
+
+/**
+ * What the semantic neighbourhoods read from the editor: one record per piece,
+ * by its versioned native information id; every link the diagram draws between
+ * two pieces as a `depends` relation (verified when both ends map to source);
+ * and every typed relation the measured code carries. Containers only give a
+ * piece its facets, which weigh nothing.
+ */
+export function codeNeighborhoodInput(source: CodeNeighborhoodSource): CodeNeighborhoodInput {
+  const { entities, pieces } = placesOf(source.entities);
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const infoOf = (id: string): InformationRef | undefined =>
+    source.model ? informationOf(source.model.information, id) : pieces.has(id) ? diagramInformation(id) : undefined;
+
+  const records = new Map<string, NeighborhoodRecord>();
+  const entityOf = new Map<string, string>();
+  for (const id of [...pieces].sort()) {
+    const info = infoOf(id) ?? diagramInformation(id);
+    if (records.has(info.id)) continue;
+    // A piece's facets are the titles of the containers it is drawn in: a lens, never a weight.
+    const facets: string[] = [];
+    const seen = new Set([id]);
+    let at = byId.get(id)?.parent ?? null;
+    while (at && byId.has(at) && !seen.has(at)) {
+      seen.add(at);
+      facets.push(byId.get(at)?.label || at);
+      at = byId.get(at)?.parent ?? null;
+    }
+    records.set(info.id, { id: info.id, ref: info.ref, facets });
+    entityOf.set(info.id, id);
+  }
+
+  const relations: NeighborhoodRelation[] = [];
+  for (const link of source.links) {
+    if (!pieces.has(link.from) || !pieces.has(link.to)) continue;
+    const from = infoOf(link.from);
+    const to = infoOf(link.to);
+    if (!from || !to || from.id === to.id) continue;
+    relations.push({ from: from.id, to: to.id, predicate: "depends", support: from.mapped && to.mapped ? "verified" : "asserted", origin: "diagram" });
+  }
+  for (const relation of source.model?.relations ?? []) {
+    const from = infoOf(relation.from);
+    const to = infoOf(relation.to);
+    if (!from || !to || !records.has(from.id) || !records.has(to.id)) continue;
+    relations.push({ ...relation, from: from.id, to: to.id });
+  }
+  return {
+    edition: source.model?.commit ?? "unversioned",
+    records: [...records.values()],
+    relations,
+    complete: true,
+    ...(source.model?.measuredAt ? { asOf: source.model.measuredAt } : {}),
+    entityOf,
+  };
+}
+
+/** One neighbourhood as the overview shows it: who is in it, by the entities that draw them. */
+export type NeighborhoodView = {
+  id: string;
+  title: string;
+  entities: string[];
+  bridges: number;
+  reason: string;
+};
+
+/** The neighbourhoods in the order they read, each titled by its first member and how many more. */
+export function neighborhoodViews(
+  state: NeighborhoodState | null,
+  entityOf: ReadonlyMap<string, string>,
+  labelOf: (entity: string) => string,
+): NeighborhoodView[] {
+  if (!state) return [];
+  return state.neighborhoods.map((group) => {
+    const entities = group.members.map((id) => entityOf.get(id)).filter((id): id is string => !!id);
+    const first = entities[0] ? labelOf(entities[0]) : group.id;
+    return {
+      id: group.id,
+      title: entities.length > 1 ? `${first} +${entities.length - 1}` : first,
+      entities,
+      bridges: group.qualified_bridges.length,
+      reason: group.decision_reason,
+    };
   });
 }

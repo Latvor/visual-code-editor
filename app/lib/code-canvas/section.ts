@@ -5,6 +5,12 @@
 // same contract a Business initiative is described by, so one capability reads
 // the same on the Code and Business canvases.
 //
+// Three optional parts carry evidence about the code rather than the code
+// itself: typed relations between assets (what the semantic neighbourhoods are
+// computed from), dated walks (what a real run of the product exercised, and
+// what it left unread or unexercised), and typed predictions (a symbol expected
+// at a pinned base, compared with the commit that landed).
+//
 // A malformed entry is skipped rather than guessed at; a section in another
 // format reads as absent.
 
@@ -88,6 +94,76 @@ export type CapabilityView = {
   overLimitSignals: number;
 };
 
+export const RELATION_PREDICATES = ["depends", "constrains", "verifies", "references", "co-change"] as const;
+export type RelationPredicate = (typeof RELATION_PREDICATES)[number];
+export const RELATION_SUPPORTS = ["verified", "asserted", "unverified"] as const;
+export type RelationSupport = (typeof RELATION_SUPPORTS)[number];
+
+/**
+ * One typed relation between two code assets (or diagram entities), as its
+ * owner asserted it: `from` rests on, is constrained by, verifies or changes
+ * with `to`. `origin` names the evidence it came from, so a repeat of the same
+ * assertion counts once.
+ */
+export type CodeRelation = {
+  from: string;
+  to: string;
+  predicate: RelationPredicate;
+  support: RelationSupport;
+  origin: string;
+  at?: string;
+};
+
+export const WALK_OUTCOMES = ["passed", "failed", "timeout", "unread", "unexercised"] as const;
+export type WalkOutcome = (typeof WALK_OUTCOMES)[number];
+
+/** One outcome of a dated walk: a route or interaction, on the asset or entity that serves it. */
+export type WalkResult = {
+  id: string;
+  /** A code asset id or a diagram entity id. */
+  subject: string;
+  outcome: WalkOutcome;
+  route?: string;
+  interaction?: string;
+  viewport?: string;
+  motion?: string;
+  note?: string;
+  /** How many runs this line stands for (old routes timing out together, say). */
+  count: number;
+};
+
+/** A dated walk of the running product: what it exercised and what it did not. */
+export type CodeWalk = {
+  id: string;
+  title: string;
+  date: string;
+  commit?: string;
+  results: WalkResult[];
+};
+
+/** Where a symbol sits: a path, a symbol in it and, when known, its exact lines. */
+export type SourcePoint = { path: string; symbol?: string; lines?: [number, number] };
+
+/** Where a prediction's change actually landed. */
+export type LandedPoint = { commit: string; path?: string; symbol?: string; lines?: [number, number]; paths: string[] };
+
+/** A typed prediction: a symbol expected at a pinned base, and the commit that landed, when one has. */
+export type CodePrediction = {
+  id: string;
+  title: string;
+  /** The code asset the prediction is about, when it names one. */
+  asset?: string;
+  /** The commit the prediction was entered at. */
+  base: string;
+  expected: SourcePoint;
+  /** Every path the prediction expects the landed change to touch. */
+  paths: string[];
+  criterion?: string;
+  /** A labelled replay of a past prediction, rather than a live one. */
+  replay: boolean;
+  landed?: LandedPoint;
+};
+
 export type CodeCanvasSection = {
   repository: string;
   commit: string;
@@ -96,6 +172,9 @@ export type CodeCanvasSection = {
   assets: CodeAssetRecord[];
   changes: FeatureChange[];
   capabilities: CapabilityView[];
+  relations: CodeRelation[];
+  walks: CodeWalk[];
+  predictions: CodePrediction[];
 };
 
 type Json = Record<string, unknown>;
@@ -211,6 +290,100 @@ function readChange(value: unknown): FeatureChange | null {
   };
 }
 
+function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
+  return (allowed as readonly unknown[]).includes(value) ? (value as T) : undefined;
+}
+
+function texts(value: unknown): string[] {
+  return list(value, (item) => (isText(item) ? item : null));
+}
+
+/** `[start, end]`, 1-based and inclusive; anything else reads as no range. */
+export function readLines(value: unknown): [number, number] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  const [start, end] = value as unknown[];
+  if (!Number.isInteger(start) || !Number.isInteger(end)) return undefined;
+  if ((start as number) < 1 || (end as number) < (start as number)) return undefined;
+  return [start as number, end as number];
+}
+
+function readRelation(value: unknown): CodeRelation | null {
+  if (!isRecord(value) || !isText(value.from) || !isText(value.to) || !isText(value.origin)) return null;
+  const predicate = oneOf(value.predicate, RELATION_PREDICATES);
+  const support = oneOf(value.support, RELATION_SUPPORTS);
+  if (!predicate || !support) return null;
+  const relation: CodeRelation = { from: value.from, to: value.to, predicate, support, origin: value.origin };
+  const at = text(value.at);
+  if (at) relation.at = at;
+  return relation;
+}
+
+function readWalkResult(value: unknown): WalkResult | null {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.subject)) return null;
+  const outcome = oneOf(value.outcome, WALK_OUTCOMES);
+  if (!outcome) return null;
+  const n = finite(value.count);
+  const result: WalkResult = { id: value.id, subject: value.subject, outcome, count: n !== undefined && n >= 1 ? Math.floor(n) : 1 };
+  for (const name of ["route", "interaction", "viewport", "motion", "note"] as const) {
+    const word = text(value[name]);
+    if (word) result[name] = word;
+  }
+  return result;
+}
+
+function readWalk(value: unknown): CodeWalk | null {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.date)) return null;
+  const results = list(value.results, readWalkResult);
+  if (results.length === 0) return null;
+  const walk: CodeWalk = { id: value.id, title: text(value.title) ?? "Walk", date: value.date, results };
+  const commit = text(value.commit);
+  if (commit) walk.commit = commit;
+  return walk;
+}
+
+function readSourcePoint(value: unknown): SourcePoint | null {
+  if (!isRecord(value) || !isText(value.path)) return null;
+  const point: SourcePoint = { path: value.path };
+  const symbol = text(value.symbol);
+  const lines = readLines(value.lines);
+  if (symbol) point.symbol = symbol;
+  if (lines) point.lines = lines;
+  return point;
+}
+
+function readLanded(value: unknown): LandedPoint | undefined {
+  if (!isRecord(value) || !isText(value.commit)) return undefined;
+  const landed: LandedPoint = { commit: value.commit, paths: texts(value.paths) };
+  const path = text(value.path);
+  const symbol = text(value.symbol);
+  const lines = readLines(value.lines);
+  if (path) landed.path = path;
+  if (symbol) landed.symbol = symbol;
+  if (lines) landed.lines = lines;
+  return landed;
+}
+
+function readPrediction(value: unknown): CodePrediction | null {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.title) || !isText(value.base)) return null;
+  const expected = readSourcePoint(value.expected);
+  if (!expected) return null;
+  const prediction: CodePrediction = {
+    id: value.id,
+    title: value.title,
+    base: value.base,
+    expected,
+    paths: texts(value.paths),
+    replay: value.replay === true,
+  };
+  const asset = text(value.asset);
+  const criterion = text(value.criterion);
+  const landed = readLanded(value.landed);
+  if (asset) prediction.asset = asset;
+  if (criterion) prediction.criterion = criterion;
+  if (landed) prediction.landed = landed;
+  return prediction;
+}
+
 /** Read a `capability-view/1` payload or `latvor-canvas-object/1` descriptor; one Business would refuse is skipped. */
 export function readCapabilityView(value: unknown): CapabilityView | null {
   const read = readCapability(value);
@@ -245,6 +418,9 @@ export function readCodeCanvas(section: unknown): CodeCanvasSection | null {
     assets,
     changes: list(section.changes, readChange),
     capabilities: list(section.capabilities, readCapabilityView),
+    relations: list(section.relations, readRelation),
+    walks: list(section.walks, readWalk),
+    predictions: list(section.predictions, readPrediction),
   };
   const measuredAt = text(section.measuredAt);
   if (measuredAt) result.measuredAt = measuredAt;

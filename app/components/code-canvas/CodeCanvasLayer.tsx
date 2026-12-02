@@ -10,11 +10,13 @@ import {
 import { codeCanvasModel, readCodeCanvas, type CodeCanvasModel } from "../../lib/code-canvas/useCodeCanvas";
 import { WATCHER_URL } from "../../lib/watcher-url";
 import type { CanvasGuide, ZoomLevel } from "../../lib/code-canvas/islands";
+import { walkSummaries } from "../../lib/code-canvas/verification";
 import { AssetInspector } from "./AssetInspector";
 import { CanvasGuideCard } from "./CanvasGuideCard";
 import { CodeCanvasLens } from "./CodeCanvasLens";
 import { FloatingIntentBar } from "./FloatingIntentBar";
 import { IslandsOverview, type IslandsOverviewModel } from "./IslandsOverview";
+import { WalkEvidence } from "./WalkEvidence";
 import type { PrimedAsk } from "./useCodeDomain";
 
 // The shell reads the payload section, builds the live model and hosts the Code
@@ -23,7 +25,7 @@ export { codeCanvasModel, readCodeCanvas };
 export { CodeMarkCard } from "./CodeMarkCard";
 export { RepoHealthScorecard } from "./RepoHealthScorecard";
 export { useCodeDomain } from "./useCodeDomain";
-export type { IslandsOverviewModel, OverviewIsland } from "./IslandsOverview";
+export type { IslandsOverviewModel, OverviewIsland, OverviewNeighborhood } from "./IslandsOverview";
 
 /** How the Code layer and the canvas talk: the answer on the map, the scale, and the islands. */
 export type CodeCanvasGuideBinding = {
@@ -44,6 +46,12 @@ export type CodeCanvasGuideBinding = {
   /** The islands at L0 and L1; null up close, where the pieces speak for themselves. */
   overview: IslandsOverviewModel | null;
   onEnter: (id: string) => void;
+  /** Light (or, pressed again, unlight) a semantic neighbourhood's pieces on the map. */
+  onNeighborhood: (id: string) => void;
+  /** Light one entity on the map: where a walk left a gap. */
+  onFocusEntity: (entity: string) => void;
+  /** The label the diagram draws an entity with. */
+  labelOf: (entity: string) => string;
 };
 
 type CodeCanvasLayerProps = {
@@ -88,7 +96,10 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
 
   const selectedAsset = createMemo(() => model().byId.get(selectedId() ?? ""));
   const selectedChange = createMemo(() => model().trending.find((change) => change.id === selectedId()));
-  const objectById = (id: string) => model().byId.get(id)?.object ?? model().trending.find((c) => c.id === id)?.object;
+  const selectedPrediction = createMemo(() => model().predictionById.get(selectedId() ?? ""));
+  const objectById = (id: string) =>
+    model().byId.get(id)?.object ?? model().trending.find((c) => c.id === id)?.object ?? model().predictionById.get(id)?.object;
+  const walks = createMemo(() => walkSummaries(model().walks, model().verification));
 
   // A refresh that drops the focused object closes it rather than showing a stale state.
   createEffect(
@@ -159,6 +170,7 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
         <AssetInspector
           asset={selectedAsset()}
           change={selectedChange()}
+          prediction={selectedPrediction()}
           assetTitle={(id) => model().byId.get(id)?.record.title}
           onInspect={inspect}
           onAsk={ask}
@@ -195,7 +207,20 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
         }
       />
       <Show when={props.canvas?.overview}>
-        {(overview) => <IslandsOverview overview={overview()} onEnter={(id) => props.canvas?.onEnter(id)} />}
+        {(overview) => (
+          <IslandsOverview
+            overview={overview()}
+            onEnter={(id) => props.canvas?.onEnter(id)}
+            onNeighborhood={(id) => props.canvas?.onNeighborhood(id)}
+          />
+        )}
+      </Show>
+      <Show when={walks().length > 0}>
+        <WalkEvidence
+          walks={walks()}
+          labelOf={(entity) => props.canvas?.labelOf(entity) ?? entity}
+          onFocus={(entity) => props.canvas?.onFocusEntity(entity)}
+        />
       </Show>
     </div>
   );

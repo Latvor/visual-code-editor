@@ -18,6 +18,7 @@ import {
   type ObjectState,
   type TrendSeries,
 } from "./extension";
+import { assetInformation, resolveInformation, type InformationIndex, type InformationRef } from "./information";
 import {
   codeAssetKey,
   type CapabilityView,
@@ -25,8 +26,12 @@ import {
   type CodeAssetRecord,
   type CodeCanvasSection,
   type CodeLiveState,
+  type CodePrediction,
+  type CodeRelation,
+  type CodeWalk,
   type FeatureChange,
 } from "./section";
+import { codeVerification, verificationOf, VERIFICATION_WORDS, type CodeVerification, type PieceVerification } from "./verification";
 
 // The model is the one door into the code canvas library for the layers above it.
 export { readCodeCanvas, type CodeCanvasSection } from "./section";
@@ -60,6 +65,10 @@ export type TrendingChange = FeatureChange & {
 export type CodeAssetState = {
   record: CodeAssetRecord;
   key: string;
+  /** Its versioned native information id: the source it stands for, at the measured commit. */
+  info: InformationRef;
+  /** What has been verified about the entity it is drawn as; unknown when nothing was read. */
+  verification: PieceVerification;
   live: CodeLiveState;
   /** Why the live word differs from the measured one, when it does. */
   liveReason?: string;
@@ -70,6 +79,33 @@ export type CodeAssetState = {
   hotspotRank?: number;
   healthLabel?: string;
   trending: TrendingChange[];
+  /** The typed predictions about it. */
+  predictions: PredictionState[];
+  object: CodeObject;
+};
+
+export const CODE_PREDICTION_KIND = "code.prediction";
+
+export type PredictionVerdict = "confirmed" | "drifted" | "open";
+export type PredictionPathOutcome = "landed" | "missing" | "unexpected";
+
+/** A prediction compared with the commit that landed. */
+export type PredictionComparison = {
+  verdict: PredictionVerdict;
+  /** The commit that confirmed it or drifted from it; null while nothing has landed. */
+  commit: string | null;
+  /** The exact landed source range; null when the landed commit maps none. */
+  range: { path: string; start: number; end: number } | null;
+  /** Why it drifted, one line each; empty when it held. */
+  drift: string[];
+  /** Each path it expected, landed or missing, then each path it did not expect. */
+  paths: { path: string; outcome: PredictionPathOutcome }[];
+};
+
+export type PredictionState = PredictionComparison & {
+  record: CodePrediction;
+  /** The expected symbol's native id, at the base the prediction was entered at. */
+  info: InformationRef;
   object: CodeObject;
 };
 
@@ -82,6 +118,14 @@ export type CodeCanvasModel = {
   trending: TrendingChange[];
   debtTrend: TrendSeries;
   capabilityCount: number;
+  /** Every drawn entity and measured asset resolved to its native information id. */
+  information: InformationIndex;
+  /** What has been verified about each drawn entity. */
+  verification: CodeVerification;
+  walks: CodeWalk[];
+  relations: CodeRelation[];
+  predictions: PredictionState[];
+  predictionById: Map<string, PredictionState>;
 };
 
 const LIVE_WORDS: Record<CodeLiveState, string> = {
@@ -264,19 +308,113 @@ function structureOf(entity: string, live: LiveDiagramState) {
   };
 }
 
+const VERDICT_WORDS: Record<PredictionVerdict, string> = { confirmed: "Confirmed", drifted: "Drifted", open: "Open" };
+const VERDICT_STATE: Record<PredictionVerdict, ObjectState> = { confirmed: "steady", drifted: "waiting", open: "unknown" };
+
+export function verdictWord(verdict: PredictionVerdict): string {
+  return VERDICT_WORDS[verdict];
+}
+
+const pointWords = (path: string | undefined, symbol: string | undefined) => `${path ?? "?"}${symbol ? `#${symbol}` : ""}`;
+
+/**
+ * Compare a prediction with the commit that landed: confirmed when the
+ * expected symbol landed where it was expected and every expected path was
+ * touched (and nothing else); drifted otherwise, with each reason; open while
+ * nothing has landed.
+ */
+export function comparePrediction(prediction: CodePrediction): PredictionComparison {
+  const landed = prediction.landed;
+  if (!landed) {
+    return { verdict: "open", commit: null, range: null, drift: [], paths: prediction.paths.map((path) => ({ path, outcome: "missing" })) };
+  }
+  const drift: string[] = [];
+  const { expected } = prediction;
+  const landedPath = landed.path ?? (landed.symbol ? expected.path : undefined);
+  if (!landed.symbol && expected.symbol) drift.push(`${expected.symbol} is absent at the landed commit`);
+  else if (landedPath !== expected.path || landed.symbol !== expected.symbol) {
+    drift.push(`Expected ${pointWords(expected.path, expected.symbol)}, landed as ${pointWords(landedPath, landed.symbol)}`);
+  }
+  const touched = new Set(landed.paths);
+  const wanted = new Set(prediction.paths);
+  const paths: PredictionComparison["paths"] = [
+    ...prediction.paths.map((path) => ({ path, outcome: touched.has(path) ? ("landed" as const) : ("missing" as const) })),
+    ...(wanted.size > 0 ? landed.paths.filter((path) => !wanted.has(path)).map((path) => ({ path, outcome: "unexpected" as const })) : []),
+  ];
+  const missing = paths.filter((item) => item.outcome === "missing").length;
+  const unexpected = paths.filter((item) => item.outcome === "unexpected").length;
+  if (missing) drift.push(`${missing} expected path${missing === 1 ? "" : "s"} not touched`);
+  if (unexpected) drift.push(`${unexpected} path${unexpected === 1 ? "" : "s"} touched that it did not expect`);
+  const range = landedPath && landed.lines ? { path: landedPath, start: landed.lines[0], end: landed.lines[1] } : null;
+  return { verdict: drift.length === 0 ? "confirmed" : "drifted", commit: landed.commit, range, drift, paths };
+}
+
+function predictionObject(prediction: CodePrediction, comparison: PredictionComparison, workspace: string): CodeObject {
+  const { expected } = prediction;
+  const fields: CodeCardField[] = [
+    { label: "Base", value: prediction.base.slice(0, 12) },
+    { label: "Expected", value: pointWords(expected.path, expected.symbol) },
+  ];
+  if (comparison.commit) fields.push({ label: comparison.verdict === "confirmed" ? "Confirmed by" : "Drifted at", value: comparison.commit.slice(0, 12) });
+  if (comparison.range) fields.push({ label: "Range", value: `${comparison.range.path}:${comparison.range.start}-${comparison.range.end}` });
+  return {
+    id: prediction.id,
+    domain: CODE_DOMAIN,
+    kind: CODE_PREDICTION_KIND,
+    title: prediction.title,
+    workspace,
+    state: VERDICT_STATE[comparison.verdict],
+    hover: {
+      title: prediction.title,
+      kindLabel: prediction.replay ? "Prediction (code replay)" : "Prediction",
+      summary: verdictWord(comparison.verdict),
+      fields: fields.slice(0, MAX_CARD_FIELDS),
+      actions: ["code-ask"],
+    },
+    links: prediction.asset ? [{ to: prediction.asset, relation: "predicts" }] : [],
+  };
+}
+
 export function buildCodeCanvas(section: CodeCanvasSection, live: LiveDiagramState): CodeCanvasModel {
   const { repository, workspace } = section;
+  const entityOfAsset = (record: CodeAssetRecord) => record.entity ?? record.id;
+  const information = resolveInformation({
+    entities: Object.keys(live.details).map((id) => ({ id, evidence: live.blocksFor(id)[0]?.path ?? null })),
+    code: {
+      repository,
+      commit: section.commit,
+      assets: section.assets.map((record) => ({ record, entity: entityOfAsset(record), info: assetInformation(repository, section.commit, record) })),
+    },
+  });
+  const assetEntity = new Map(section.assets.map((record) => [record.id, entityOfAsset(record)]));
+  const verification = codeVerification({
+    entities: Object.keys(live.details),
+    testStatusFor: live.testStatusFor,
+    walks: section.walks,
+    entityOf: (subject) => assetEntity.get(subject) ?? (subject in live.details ? subject : undefined),
+  });
+  const predictions: PredictionState[] = section.predictions.map((record) => {
+    const comparison = comparePrediction(record);
+    return {
+      ...comparison,
+      record,
+      info: assetInformation(repository, record.base, { id: record.id, path: record.expected.path, symbol: record.expected.symbol }),
+      object: predictionObject(record, comparison, workspace),
+    };
+  });
   const ranks = rankHotspots(section.assets);
   const trending: TrendingChange[] = trendingChanges(section.changes, section.changes.length).map((change) => {
     const badges = changeBadges(change);
     return { ...change, badges, object: trendObject(change, badges, workspace, repository) };
   });
   const assets = section.assets.map((record): CodeAssetState => {
-    const entity = record.entity ?? record.id;
+    const entity = entityOfAsset(record);
     const key = codeAssetKey(repository, record.path, record.symbol);
     const state: Omit<CodeAssetState, "object"> = {
       record,
       key,
+      info: information.byAsset.get(record.id) ?? assetInformation(repository, section.commit, record),
+      verification: verificationOf(verification, entity),
       ...effectiveLive(record, entity, live),
       structure: structureOf(entity, live),
       algorithms: record.algorithms,
@@ -287,6 +425,7 @@ export function buildCodeCanvas(section: CodeCanvasSection, live: LiveDiagramSta
       ...(ranks.has(record.id) ? { hotspotRank: ranks.get(record.id) } : {}),
       ...(live.healthLabelFor(entity) ? { healthLabel: live.healthLabelFor(entity) } : {}),
       trending: trending.filter((change) => change.assets.includes(record.id)),
+      predictions: predictions.filter((prediction) => prediction.record.asset === record.id),
     };
     return { ...state, object: assetObject(state, workspace, repository) };
   });
@@ -299,5 +438,11 @@ export function buildCodeCanvas(section: CodeCanvasSection, live: LiveDiagramSta
     trending,
     debtTrend: aggregateDebtTrend(section.assets),
     capabilityCount: new Set(assets.flatMap((a) => a.capabilities.map((c) => c.capability))).size,
+    information,
+    verification,
+    walks: section.walks,
+    relations: section.relations,
+    predictions,
+    predictionById: new Map(predictions.map((prediction) => [prediction.record.id, prediction])),
   };
 }

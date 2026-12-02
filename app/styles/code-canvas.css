@@ -259,6 +259,24 @@
 .code-inspector-now { margin: 0 0 6px; font-weight: 600; }
 .code-inspector-now[data-live="failing"]::before { content: "\25B2 "; color: var(--code-stuck); }
 .code-inspector-now span { font-weight: 400; color: var(--code-muted); }
+/* Verification never reads green without evidence: unknown is its own, neutral word. */
+.code-inspector-verification,
+.code-inspector-verdict { margin: 0 0 6px; font-weight: 600; }
+.code-inspector-verification span,
+.code-inspector-verdict span { font-weight: 400; color: var(--code-muted); }
+.code-inspector-verification[data-verification="verified"]::before,
+.code-inspector-verdict[data-verdict="confirmed"]::before { content: "\2713\00a0"; color: var(--code-keep); }
+.code-inspector-verification[data-verification="partial"]::before,
+.code-inspector-verdict[data-verdict="drifted"]::before { content: "\25D0\00a0"; color: var(--code-attention); }
+.code-inspector-verification[data-verification="failing"]::before { content: "\25B2\00a0"; color: var(--code-stuck); }
+.code-inspector-verification[data-verification="unknown"]::before,
+.code-inspector-verdict[data-verdict="open"]::before { content: "?\00a0"; color: var(--code-muted); }
+.code-inspector-gaps strong { color: var(--code-attention); font-weight: 600; }
+.code-prediction-facts [data-fact="information"] { grid-column: 1 / -1; }
+.code-prediction-facts code,
+.code-prediction-paths code { overflow-wrap: anywhere; }
+.code-object-badge[data-badge="prediction-confirmed"] { box-shadow: inset 2px 0 0 var(--code-keep); }
+.code-object-badge[data-badge="prediction-drifted"] { box-shadow: inset 2px 0 0 var(--code-attention); }
 .code-inspector-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .code-inspector-facts dt { color: var(--code-muted); font-size: 0.68rem; }
 .code-inspector-facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -563,6 +581,72 @@
 .code-island[data-guided="true"] { border-color: var(--code-attention); box-shadow: 0 0 0 1px var(--code-attention); }
 .code-island-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-island-words { color: var(--code-muted); font-size: 0.72rem; }
+.code-island-verification { color: var(--code-muted); font-size: 0.68rem; }
+
+/* Neighbourhoods by evidence: pieces whose evidence coheres, whatever container draws them. */
+.code-neighborhoods-heading { margin: 10px 0 6px 4px; color: var(--code-muted); font-size: 0.72rem; }
+.code-neighborhood {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 5px 8px;
+  border: 1px dashed var(--code-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--code-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.code-neighborhood:hover { border-style: solid; }
+.code-neighborhood[aria-pressed="true"] { border: 1px solid var(--code-accent); }
+.code-neighborhood-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-neighborhood-words { color: var(--code-muted); font-size: 0.68rem; }
+
+/* ---------------------------------------------------------------- walk evidence */
+
+/* Stays on screen at every zoom, above the intent bar, so an open gap is never zoomed out of sight. */
+.code-walk {
+  position: absolute;
+  right: 16px;
+  bottom: 88px;
+  z-index: 20;
+  width: 248px;
+  max-height: calc(60% - 112px);
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: var(--code-surface);
+}
+.code-walk-title { margin: 0; font-size: 0.75rem; font-weight: 600; }
+.code-walk-title time { color: var(--code-muted); font-weight: 400; }
+.code-walk-outcomes,
+.code-walk-gaps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.code-walk-outcomes { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--code-muted); font-size: 0.7rem; }
+.code-walk-outcomes [data-outcome="passed"]::before { content: "\2713\00a0"; color: var(--code-keep); }
+.code-walk-outcomes [data-outcome="failed"]::before { content: "\2715\00a0"; color: var(--code-stuck); }
+.code-walk-outcomes [data-outcome="timeout"]::before { content: "\25F7\00a0"; }
+.code-walk-gap {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border: 1px dashed var(--code-attention);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--code-ink);
+  font: inherit;
+  text-align: left;
+}
+button.code-walk-gap { cursor: pointer; }
+.code-walk-gap-kind { color: var(--code-attention); font-size: 0.68rem; font-weight: 600; }
+.code-walk-gap-what { font-weight: 600; }
+.code-walk-gap-where { color: var(--code-muted); font-size: 0.68rem; }
+.code-walk-note { margin: 2px 0 0 8px; color: var(--code-muted); font-size: 0.68rem; }
 
 /* ---------------------------------------------------------------- repository health scorecard */
 
