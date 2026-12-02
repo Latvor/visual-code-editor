@@ -6,13 +6,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupMockApi } from "./helpers";
 
 // End-to-end tests for the live Code domain mounted through the Latvor Atlas
-// `DomainCanvasExtension` contract (managed-ai-coordination 6304478). The editor
+// `DomainCanvasExtension` contract (managed-ai-coordination b2eb80c). The editor
 // hosts the extension the way Atlas does (one registry, `resolveDomainCanvas`)
 // and draws its marks on the diagram, so these tests read what a host draws:
-// no mark crowds anything else, each zoom tier shows the detail its level
-// promises, areas keep their contents' most urgent badge, the card and its asks
-// work by pointer and keyboard, and axe finds nothing on the canvas, the lens,
-// the card or the intent bar.
+// far out (L0, L1) only islands carry a mark and up close (L2, L3) every file
+// does, no mark crowds anything else, each zoom tier shows the detail its
+// level promises, areas keep their contents' most urgent badge, the card and
+// its asks work by pointer and keyboard, and axe finds nothing on the canvas,
+// the lens, the card or the intent bar.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const diagram = JSON.parse(readFileSync(join(here, "fixtures/diagram-data.json"), "utf-8"));
@@ -26,6 +27,9 @@ const TIER_LEVEL: Record<string, string> = { dot: "0", icon: "1", label: "2", fu
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 type Box = { x: number; y: number; width: number; height: number };
+const LEVELS = ["L0", "L1", "L2", "L3"];
+const RUNTIME = "mod-group-runtime";
+const NORMALIZER = "file-replay-normalizer.ts";
 
 async function gotoWithCode(page: Page, path = SYSTEM) {
   await setupMockApi(page);
@@ -92,11 +96,37 @@ async function layout(page: Page) {
       };
     });
     const leaves = [...document.querySelectorAll(".graph-node:not(.is-compound)")].map(box);
-    return { marks, leaves };
+    // What floats over the canvas: the lens, the inspector, the islands and the intent bar.
+    const covers = [...document.querySelectorAll(".code-lens, .code-inspector, .code-islands, .latvor-intent")].filter(shown).map(box);
+    const viewport = box(document.querySelector("#diagram-viewport")!);
+    return { marks, leaves, covers, viewport };
   });
 }
 
-type Marks = Awaited<ReturnType<typeof layout>>["marks"];
+type Drawn = Awaited<ReturnType<typeof layout>>;
+type Marks = Drawn["marks"];
+
+const levelOf = (page: Page) => page.locator(".graph-surface-root").getAttribute("data-zoom-level");
+
+/** Wheel the camera to a semantic level, keeping `anchor` (a node id, or a selector) under the pointer. */
+async function wheelToLevel(page: Page, level: string, anchor = RUNTIME) {
+  const target = /^[.#[]/.test(anchor) ? anchor : `.graph-node[data-node-id="${anchor}"]`;
+  for (let step = 0; step < 48; step += 1) {
+    const now = await levelOf(page);
+    if (now === level) {
+      await page.waitForTimeout(400);
+      return;
+    }
+    const box = await page.locator(target).first().boundingBox();
+    const area = (await page.locator("#diagram-viewport").boundingBox())!;
+    const x = box ? Math.min(Math.max(box.x + box.width / 2, area.x + 420), area.x + area.width - 260) : area.x + area.width * 0.6;
+    const y = box ? Math.min(Math.max(box.y + box.height / 2, area.y + 40), area.y + area.height - 200) : area.y + area.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, LEVELS.indexOf(now ?? "L0") > LEVELS.indexOf(level) ? 120 : -120);
+    await page.waitForTimeout(140);
+  }
+  throw new Error(`zoom never reached ${level}`);
+}
 
 /** Wheel the canvas until the reference mark's node reaches a zoom tier. */
 async function wheelUntil(page: Page, tier: string, reference = FILE_MARK) {
@@ -143,7 +173,7 @@ function expectFidelity(marks: Marks, closest: Marks, tier: string) {
 }
 
 /** Nothing a mark is drawn beside is covered by it, and nothing covers it. */
-function expectNoClutter(marks: Marks, leaves: Box[], tier: string) {
+function expectNoClutter({ marks, leaves, covers, viewport }: Drawn, tier: string) {
   for (const item of marks) {
     const where = `${item.node} at ${tier}`;
     // Inside the card it floats with.
@@ -161,8 +191,13 @@ function expectNoClutter(marks: Marks, leaves: Box[], tier: string) {
     for (const other of marks) {
       if (other !== item) expect(overlaps(item.mark, other.mark), `${where} touches another mark`).toBe(false);
     }
-    // Inside the canvas, clear of the lens on the left and the intent bar below.
-    const inView = item.mark.x > 400 && item.mark.y > 180 && item.mark.x + item.mark.width < 1900 && item.mark.y + item.mark.height < 930;
+    // Inside the canvas and clear of what floats over it.
+    const inView =
+      item.mark.x > viewport.x &&
+      item.mark.y > viewport.y &&
+      item.mark.x + item.mark.width < viewport.x + viewport.width &&
+      item.mark.y + item.mark.height < viewport.y + viewport.height &&
+      !covers.some((cover) => overlaps(item.mark, cover));
     if (inView && item.level !== "0") expect(item.onTop, `${where} is covered by ${item.hitBy}`).toBe(true);
   }
 }
@@ -176,38 +211,55 @@ async function axe(page: Page, include: string[]) {
 }
 
 test.describe("Code domain mounted through the Atlas host contract", () => {
-  test("marks appear only with the Code switch on: one per file, none on the expanded areas around them", async ({ page }) => {
+  test("marks appear only with the Code switch on: islands far out, one per file up close, none on open areas", async ({ page }) => {
     await gotoWithCode(page);
     await expect(page.locator(".graph-node-code-mark")).toHaveCount(0);
-    await codeOn(page, 6);
-    const kinds = await page.locator(".graph-node-code-mark").evaluateAll((marks) => marks.map((m) => m.getAttribute("data-code-kind")).sort());
-    expect(kinds).toEqual(["capability", "debt", "debt", "hotspot", "module", "module"]);
-    await expect(page.locator(".graph-node.is-compound > .graph-node-inner > .graph-node-code-mark")).toHaveCount(0);
+    await codeOn(page, 2);
+    const read = () =>
+      page.locator(".graph-node-code-mark").evaluateAll((marks) =>
+        marks.map((m) => `${m.getAttribute("data-code-kind")}${m.closest(".graph-node")!.classList.contains("is-compound") ? "/open" : ""}`).sort(),
+      );
+    // L0 and L1: one mark per island (each module group), none on the files inside.
+    expect(await levelOf(page)).toBe("L0");
+    expect(await read()).toEqual(["area/open", "area/open"]);
+    await wheelToLevel(page, "L1");
+    expect(await read()).toEqual(["area/open", "area/open"]);
+    // L2 and L3: the fine marks, one per file, and none on the open areas around them.
+    await wheelToLevel(page, "L2");
+    await expect(page.locator(".graph-node-code-mark")).toHaveCount(6);
+    expect(await read()).toEqual(["capability", "debt", "debt", "hotspot", "module", "module"]);
+    await wheelToLevel(page, "L3");
+    await expect(page.locator(".graph-node-code-mark")).toHaveCount(6);
     await page.locator('[data-toolbar="code"]').click();
     await expect(page.locator(".graph-node-code-mark")).toHaveCount(0);
   });
 
-  test("zero spatial clutter at every tier, with every other overlay on", async ({ page }) => {
+  test("zero spatial clutter at every level, with every other overlay on", async ({ page }) => {
     await gotoWithCode(page);
     for (const toggle of ["tests", "health"]) await page.locator(`[data-toolbar="${toggle}"]`).click();
-    await codeOn(page, 6);
-    for (const tier of ["full", "label", "icon"]) {
-      await wheelUntil(page, tier);
-      const { marks, leaves } = await layout(page);
-      expect(marks.length).toBe(6);
-      expectNoClutter(marks, leaves, tier);
+    await codeOn(page, 2);
+    for (const level of LEVELS) {
+      await wheelToLevel(page, level);
+      const drawn = await layout(page);
+      expect(drawn.marks.length, level).toBe(level === "L0" || level === "L1" ? 2 : 6);
+      expectNoClutter(drawn, level);
     }
   });
 
   test("semantic zoom L0 to L3 on files and on the areas that roll them up", async ({ page }) => {
     await gotoWithCode(page);
-    await codeOn(page, 6);
-    await wheelUntil(page, "full");
+    await codeOn(page, 2);
+    // Far out, each island keeps the most urgent badge of the files inside it.
+    const islands = (await layout(page)).marks;
+    const runtime = islands.find((m) => m.node.endsWith(RUNTIME))!;
+    expect(runtime.words).toEqual(["Failing"]);
+    expect(runtime.glyph).toBe("▦");
+    await wheelToLevel(page, "L3");
     const files = (await layout(page)).marks;
-    for (const tier of ["label", "icon"]) {
-      await wheelUntil(page, tier);
-      expectFidelity((await layout(page)).marks.filter((m) => !m.compound), files, tier);
-    }
+    expect(files.length).toBe(6);
+    expect(files.every((m) => !m.compound)).toBe(true);
+    await wheelToLevel(page, "L2");
+    expectFidelity((await layout(page)).marks, files, "L2");
     const replayWorker = files.find((m) => m.node.endsWith("replay-worker.ts"))!;
     expect(replayWorker.words).toEqual(["Failing"]);
 
@@ -222,15 +274,15 @@ test.describe("Code domain mounted through the Atlas host contract", () => {
     expect(area[0]!.glyph).toBe("▦");
     for (const tier of ["label", "icon", "dot"]) {
       await wheelUntil(page, tier, system);
-      const { marks, leaves } = await layout(page);
-      expectFidelity(marks, area, tier);
-      expectNoClutter(marks, leaves, tier);
+      const drawn = await layout(page);
+      expectFidelity(drawn.marks, area, tier);
+      expectNoClutter(drawn, tier);
     }
   });
 
-  test("the card a mark opens reads the same at every tier, lists every badge, and its ask primes the intent bar", async ({ page }) => {
+  test("the card a mark opens reads the same at every level, lists every badge, and its ask primes the intent bar", async ({ page }) => {
     await gotoWithCode(page);
-    await codeOn(page, 6);
+    await codeOn(page, 2);
     const mark = page.locator('.graph-node-code-mark[data-code-kind="hotspot"]');
     const read = async () => {
       await mark.hover({ force: true });
@@ -248,15 +300,14 @@ test.describe("Code domain mounted through the Atlas host contract", () => {
       await expect(card).toHaveCount(0);
       return text;
     };
-    await wheelUntil(page, "full");
+    await wheelToLevel(page, "L2", NORMALIZER);
     const close = await read();
     expect(close.badges).toEqual(["Hotspot #1", "New feature", "Large change"]);
     expect(close.facts[0]).toContain("Changing");
     expect(close.facts.length).toBeLessThanOrEqual(6);
-    await wheelUntil(page, "icon");
+    await wheelToLevel(page, "L3", '.graph-node-code-mark[data-code-kind="hotspot"]');
     expect(await read()).toEqual(close);
 
-    await wheelUntil(page, "full");
     await mark.hover({ force: true });
     await page.locator('#code-mark-card [data-intent-action="code-plan-paydown"]').click();
     const intent = page.getByRole("textbox", { name: "Intent" });
@@ -284,8 +335,8 @@ test.describe("Code domain mounted through the Atlas host contract", () => {
 
   test("the keyboard reaches a mark, opens its card, and Escape closes it", async ({ page }) => {
     await gotoWithCode(page);
-    await codeOn(page, 6);
-    await wheelUntil(page, "full");
+    await codeOn(page, 2);
+    await wheelToLevel(page, "L2", "file-replay-worker.ts");
     const mark = page.locator('.graph-node-code-mark[data-code-kind="capability"]');
     await mark.focus();
     await expect(mark).toHaveAttribute("aria-expanded", "true");
@@ -295,19 +346,18 @@ test.describe("Code domain mounted through the Atlas host contract", () => {
     await expect(mark).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("zero axe violations on the marked canvas at every tier, the lens, an open card and the intent bar", async ({ page }) => {
+  test("zero axe violations on the marked canvas at every level, the lens, an open card and the intent bar", async ({ page }) => {
     await gotoWithCode(page);
-    await codeOn(page, 6);
-    await wheelUntil(page, "full");
+    await codeOn(page, 2);
+    await axe(page, ["#diagram-viewport"]);
+    await wheelToLevel(page, "L2", NORMALIZER);
     await axe(page, ["#diagram-viewport"]);
     await page.locator('.graph-node-code-mark[data-code-kind="hotspot"]').focus();
     await expect(page.locator("#code-mark-card")).toBeVisible();
     await axe(page, ["#code-mark-card", ".graph-node-code-mark", "#code-lens", ".latvor-intent"]);
     await page.keyboard.press("Escape");
-    for (const tier of ["label", "icon"]) {
-      await wheelUntil(page, tier);
-      await axe(page, ["#diagram-viewport"]);
-    }
+    await wheelToLevel(page, "L3", NORMALIZER);
+    await axe(page, ["#diagram-viewport"]);
     await page.goto(CLUSTER);
     await page.locator(".graph-node").first().waitFor();
     await wheelUntil(page, "dot", '.graph-node[data-kind="system"] .graph-node-code-mark');

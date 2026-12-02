@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const tracked = execFileSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf-8" })
+const tracked = execFileSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf-8", windowsHide: true /* CREATE_NO_WINDOW on Win32 */ })
   .split("\0")
   .filter((path) => path.length > 0);
 

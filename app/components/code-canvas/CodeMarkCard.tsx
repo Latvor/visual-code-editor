@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 
 import type { CanvasBadge, HoverCardSpec, IntentActionSpec } from "../../lib/code-canvas/atlas";
 
@@ -22,6 +22,11 @@ export function placeMarkCard(mark: { left: number; right: number; top: number; 
 type CodeMarkCardProps = {
   title: string;
   anchor: DOMRect;
+  /**
+   * Where the mark is now. The node's hover lift scales with the camera, so up close the mark
+   * keeps moving after the card opens; the card follows it rather than settling over it.
+   */
+  track?: () => DOMRect | null;
   /** Every badge the mark carries; the mark itself shows only the lead one. */
   badges: readonly CanvasBadge[];
   cards: readonly HoverCardSpec[];
@@ -37,7 +42,20 @@ type CodeMarkCardProps = {
  * closes on Escape.
  */
 export function CodeMarkCard(props: CodeMarkCardProps) {
-  const place = () => placeMarkCard(props.anchor, { w: window.innerWidth, h: window.innerHeight });
+  const [anchor, setAnchor] = createSignal<DOMRect>(props.anchor);
+  createEffect(on(() => props.anchor, (next) => setAnchor(next), { defer: true }));
+  let frame = 0;
+  const follow = () => {
+    const now = props.track?.();
+    const was = anchor();
+    if (now && (Math.abs(now.left - was.left) > 0.5 || Math.abs(now.top - was.top) > 0.5 || Math.abs(now.width - was.width) > 0.5)) {
+      setAnchor(now);
+    }
+    frame = requestAnimationFrame(follow);
+  };
+  if (props.track) frame = requestAnimationFrame(follow);
+  onCleanup(() => cancelAnimationFrame(frame));
+  const place = () => placeMarkCard(anchor(), { w: window.innerWidth, h: window.innerHeight });
   return (
     <section
       id="code-mark-card"

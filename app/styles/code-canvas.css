@@ -406,6 +406,16 @@
   pointer-events: none;
 }
 
+/* An island's mark sits in its header after the title, in the flow, not in a corner. */
+.graph-node-code-mark.is-inline,
+.graph-node-code-mark.is-inline[data-code-mark-level="0"] {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: none;
+}
+.graph-node-code-mark.is-inline { max-width: 60%; }
+
 .graph-node-code-mark:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #58a6ff);
   outline-offset: 1px;
@@ -458,3 +468,101 @@
 .code-mark-card-fact dt { color: var(--code-muted); }
 .code-mark-card-fact dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .code-mark-card-asks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- the answer on the map */
+
+/*
+ * An intent-bar question answered on the map lights what it names: the
+ * bottleneck, what it holds up, the files changing now, the island the
+ * answer is about and the object the bar is focused on. The ring sits outside
+ * the card, so it never covers a label, a badge or a mark.
+ */
+.graph-node[data-guide-role] > .graph-node-inner > .graph-node-float > .graph-card {
+  --guide-ring: #8b949e;
+  box-shadow: 0 0 0 2px var(--guide-ring), 0 0 14px color-mix(in srgb, var(--guide-ring) 45%, transparent);
+}
+.graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #f85149; animation: guide-pulse 1.6s ease-in-out 3; }
+.graph-node[data-guide-role="held"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #d29922; }
+.graph-node[data-guide-role="active"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #58a6ff; }
+.graph-node[data-guide-role="focus"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #58a6ff; }
+.graph-node[data-guide-role="island"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #3fb950; }
+
+@keyframes guide-pulse {
+  50% { box-shadow: 0 0 0 4px var(--guide-ring), 0 0 22px color-mix(in srgb, var(--guide-ring) 60%, transparent); }
+}
+
+.canvas-guide {
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: var(--code-surface);
+}
+.canvas-guide[data-kind="blocker"] { border-left: 3px solid var(--code-stuck); }
+.canvas-guide[data-kind="goal"] { border-left: 3px solid var(--code-keep); }
+.canvas-guide p { margin: 0; }
+.canvas-guide-question { color: var(--code-muted); }
+.canvas-guide-lead { font-weight: 600; }
+.canvas-guide-detail { margin: 0; padding-left: 1.1em; color: var(--code-ink); }
+.canvas-guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.canvas-guide-level { margin-right: auto; color: var(--code-muted); font-size: 0.72rem; }
+.canvas-guide-button {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--code-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--code-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.canvas-guide-button:hover { border-color: var(--code-accent); }
+.canvas-guide-drill { border-color: var(--code-accent); color: #79c0ff; }
+.canvas-guide-close { width: 24px; height: 24px; border: 0; background: none; color: var(--code-ink); cursor: pointer; }
+.canvas-guide-button:focus-visible,
+.canvas-guide-close:focus-visible,
+.code-island:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #58a6ff);
+  outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------- islands at L0 and L1 */
+
+.code-islands {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  width: 220px;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: var(--code-surface);
+}
+.code-islands-heading { margin: 0 0 6px 4px; color: var(--code-muted); font-size: 0.72rem; }
+.code-islands-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.code-island {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--code-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.code-island:hover { border-color: var(--code-line); }
+.code-island[aria-current="location"] { border-color: var(--code-accent); }
+.code-island[data-guided="true"] { border-color: var(--code-attention); box-shadow: 0 0 0 1px var(--code-attention); }
+.code-island-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-island-words { color: var(--code-muted); font-size: 0.72rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { animation: none; }
+}

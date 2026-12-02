@@ -15,6 +15,7 @@ export type { CodeMarkBinding };
 import { healthEncoding, type HealthOverlayBinding } from "./health-overlay";
 import type { GraphZoomTier } from "./cards/card-types";
 import type { GraphDefinition, GraphNode } from "./layout/types";
+import type { GuideRole } from "../lib/code-canvas/islands";
 import { coverageAlpha, coverageBucket, safeCoverage } from "./test-overlay";
 
 const NAVIGABLE_KINDS = new Set([
@@ -36,6 +37,10 @@ type NodeLayerProps = {
   diffVisible?: boolean;
   health?: HealthOverlayBinding;
   code?: CodeMarkBinding;
+  /** The nodes that carry a Code mark at the camera's scale (islands far out, pieces up close). */
+  codeMarked?: ReadonlySet<string>;
+  /** The part a node plays in the intent-bar answer on the map, if any. */
+  guideRole?: (nodeId: string) => GuideRole | undefined;
   onNodeTap?: (nodeId: string, kind: string, label: string) => void;
   onNodeAnchor: (rect: DOMRect, shape: string) => void;
   onNodeInfo?: (nodeId: string, kind: string, label: string) => void;
@@ -58,6 +63,10 @@ type GraphNodeItemProps = {
   diffVisible?: boolean;
   health?: HealthOverlayBinding;
   code?: CodeMarkBinding;
+  /** The nodes that carry a Code mark at the camera's scale (islands far out, pieces up close). */
+  codeMarked?: ReadonlySet<string>;
+  /** The part a node plays in the intent-bar answer on the map, if any. */
+  guideRole?: (nodeId: string) => GuideRole | undefined;
   parentLeft?: number;
   parentTop?: number;
 };
@@ -136,8 +145,30 @@ function GraphNodeItem(props: GraphNodeItemProps) {
 
   const codeObject = () => {
     const object = props.code?.objectFor(props.node.id);
-    return object && !(object.kind === "area" && hasChildren()) ? object : undefined;
+    if (!object) return undefined;
+    if (props.codeMarked) return props.codeMarked.has(props.node.id) ? object : undefined;
+    return object.kind === "area" && hasChildren() ? undefined : object;
   };
+  const guideRole = () => props.guideRole?.(props.node.id);
+  const codeMark = (inline: boolean) => (
+    <Show when={!isDiffGhost() && codeObject()}>
+      {(object) => (
+        <CodeMark
+          nodeId={props.node.id}
+          nodeLabel={props.node.label}
+          object={object()}
+          tier={zoomTier()}
+          besideInfo={
+            !hasChildren() &&
+            (zoomTier() === "label" || zoomTier() === "full") &&
+            NAVIGABLE_KINDS.has(props.node.kind)
+          }
+          inline={inline}
+          binding={props.code!}
+        />
+      )}
+    </Show>
+  );
 
   const isFloating = () =>
     !hasChildren() &&
@@ -164,12 +195,14 @@ function GraphNodeItem(props: GraphNodeItemProps) {
         "is-settling": hoverPhase() === "settling",
       }}
       data-kind={props.node.kind}
+      data-node-id={props.node.id}
       data-test-status={testStatus() ?? undefined}
       data-diff-status={diffStatus()}
       data-health-label={health()?.label}
       data-health-tone={health()?.tone}
       data-test-coverage={bucket() === "none" ? undefined : bucket()}
       data-zoom-tier={zoomTier()}
+      data-guide-role={guideRole()}
       style={{
         left: `${relativeLeft()}px`,
         top: `${relativeTop()}px`,
@@ -262,25 +295,16 @@ function GraphNodeItem(props: GraphNodeItemProps) {
           )}
         </Show>
         <div classList={{ "graph-node-float": true, "is-floating": isFloating() }}>
-          {/* An area rolls up code its children already show when it is expanded; it marks only collapsed.
+          {/* Far out (L0, L1) only the island a node sits in carries a mark; up close (L2, L3) each piece
+              does, and an area drawn open around its pieces leaves the marking to them.
               The mark floats with its card, so it keeps clear of the label as the card drifts. */}
-          <Show when={!isDiffGhost() && codeObject()}>
-            {(object) => (
-              <CodeMark
-                nodeId={props.node.id}
-                nodeLabel={props.node.label}
-                object={object()}
-                tier={zoomTier()}
-                besideInfo={
-                  !hasChildren() &&
-                  (zoomTier() === "label" || zoomTier() === "full") &&
-                  NAVIGABLE_KINDS.has(props.node.kind)
-                }
-                binding={props.code!}
-              />
-            )}
-          </Show>
-          <Dynamic component={Card()} node={props.node} zoomTier={zoomTier()}>
+          <Show when={!hasChildren()}>{codeMark(false)}</Show>
+          <Dynamic
+            component={Card()}
+            node={props.node}
+            zoomTier={zoomTier()}
+            accessory={hasChildren() ? codeMark(true) : undefined}
+          >
             <For each={sortNodes(childNodes())}>
               {(child) => (
                 <GraphNodeItem
@@ -300,6 +324,8 @@ function GraphNodeItem(props: GraphNodeItemProps) {
                   diffVisible={props.diffVisible}
                   health={props.health}
                   code={props.code}
+                  codeMarked={props.codeMarked}
+                  guideRole={props.guideRole}
                   parentLeft={absoluteLeft()}
                   parentTop={absoluteTop()}
                 />
@@ -387,7 +413,9 @@ export function NodeLayer(props: NodeLayerProps) {
             diffStatusMap={props.diffStatusMap}
             diffVisible={props.diffVisible}
             health={props.health}
-                  code={props.code}
+            code={props.code}
+            codeMarked={props.codeMarked}
+            guideRole={props.guideRole}
           />
         )}
       </For>

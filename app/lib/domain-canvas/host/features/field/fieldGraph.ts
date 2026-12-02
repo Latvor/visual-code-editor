@@ -219,6 +219,11 @@ export interface FieldCounts {
   guessed: number;
 }
 
+/** A workspace's counts in a few words: "2 stuck · 1 moving · 0 usable". */
+export function countWords({ stuck, moving, usable }: FieldCounts): string {
+  return `${stuck} stuck · ${moving} moving · ${usable} usable`;
+}
+
 export function countField(graph: FieldGraph): FieldCounts {
   const counts: FieldCounts = { usable: 0, moving: 0, stuck: 0, waiting: 0, guessed: 0 };
   for (const node of graph.nodes) {

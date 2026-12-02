@@ -1,5 +1,5 @@
 // Contract test: the live Code domain mounts into Latvor Atlas through the
-// host's own `DomainCanvasExtension` registry (managed-ai-coordination 6304478).
+// host's own `DomainCanvasExtension` registry and canvas guide (managed-ai-coordination b2eb80c).
 //
 // app/lib/domain-canvas/host holds the host's contract files byte for byte;
 // the first test proves it. Set LATVOR_HOST_REPO to a managed-ai-coordination
@@ -84,8 +84,8 @@ function hostRegistryWith(extension: DomainCanvasExtension | null = null) {
   return createDomainCanvasRegistry(extension ? [extension] : []);
 }
 
-test("the vendored host contract is 6304478 byte for byte", () => {
-  assert.equal(provenance.commit, "630447889b0d9fab7df04e0a15d45a4c4330293c");
+test("the vendored host contract is b2eb80c byte for byte", () => {
+  assert.equal(provenance.commit, "b2eb80c167eb7608a81f55a53732be62f7953a12");
   for (const [file, digest] of Object.entries(provenance.files as Record<string, string>)) {
     const bytes = readFileSync(join(hostDir, file), "utf-8").replaceAll("\r\n", "\n");
     assert.equal(createHash("sha256").update(bytes, "utf8").digest("hex"), digest, file);
@@ -93,7 +93,11 @@ test("the vendored host contract is 6304478 byte for byte", () => {
   const repo = process.env.LATVOR_HOST_REPO;
   if (!repo) return;
   for (const file of Object.keys(provenance.files)) {
-    const upstream = execFileSync("git", ["-C", repo, "show", `${provenance.commit}:${provenance.root}/${file}`], { encoding: "utf-8" });
+    const upstream = execFileSync("git", ["-C", repo, "show", `${provenance.commit}:${provenance.root}/${file}`], {
+      encoding: "utf-8",
+      // CREATE_NO_WINDOW (0x08000000) on Win32: no console flashes up for the git read.
+      windowsHide: true,
+    });
     assert.equal(readFileSync(join(hostDir, file), "utf-8").replaceAll("\r\n", "\n"), upstream, file);
   }
 });

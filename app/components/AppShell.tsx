@@ -13,6 +13,8 @@ import {
   codeCanvasModel,
   readCodeCanvas,
   useCodeDomain,
+  type CodeCanvasGuideBinding,
+  type IslandsOverviewModel,
 } from "./code-canvas/CodeCanvasLayer";
 import { DetailPanel } from "./DetailPanel";
 import { HealthInspector } from "./HealthInspector";
@@ -20,7 +22,20 @@ import { PromptDock } from "./PromptDock";
 import { SearchOverlay } from "./SearchOverlay";
 import { WatcherPanel } from "./WatcherPanel";
 import { buildDiffStatusMap } from "../graph/diff-overlay";
-import { GraphSurface } from "../graph/GraphSurface";
+import { GraphSurface, type CanvasScaleApi } from "../graph/GraphSurface";
+import { diagramEntities, diagramLinks } from "../lib/code-canvas/diagram-field";
+import {
+  SCALE_WORDS,
+  codeFieldGraph,
+  codeGuide,
+  codeIslands,
+  entitiesOfObject,
+  islandWords,
+  placeGuide,
+  workspaceFor,
+  type CanvasGuide,
+} from "../lib/code-canvas/islands";
+import { countWords } from "../lib/domain-canvas/host/features/field/fieldGraph";
 import type { HealthOverlayBinding } from "../graph/health-overlay";
 import type { GraphSelectionApi } from "../graph/graph-selection";
 import type { GraphDefinition } from "../graph/layout/types";
@@ -217,21 +232,121 @@ export const AppShell: ParentComponent = (props) => {
       healthLabelFor: (entity) => healthIndex().classificationFor(entity)?.label,
     });
   });
+  const entities = createMemo(() => diagramEntities(diagramQuery.data));
+  const recentEntities = createMemo(() => [...diffStatusMap().keys()]);
   // The live Code domain marks the diagram through the same host contract Latvor Atlas mounts it with.
   const codeDomain = useCodeDomain({
     model: codeModel,
     active: codeLensOpen,
-    entities: () => {
-      const data = diagramQuery.data;
-      const text = (value: unknown) => (typeof value === "string" && value ? value : null);
-      return Object.entries(data?.details ?? {}).map(([id, detail]) => {
-        const block = data?.code?.byEntity[id]?.map((ref) => data.code?.blocks[ref]).find((item) => item !== undefined);
-        const parent =
-          text(detail.moduleId) ?? text(detail.systemId) ?? text(data?.organizational.systems[id]?.clusterId);
-        return { id, label: detail.label, kind: detail.kind, evidence: block?.path ?? null, parent };
-      });
+    entities,
+    recent: recentEntities,
+  });
+
+  // ---- The Code canvas at four scales, and the intent bar's answers placed on it.
+  const islands = createMemo(() =>
+    codeIslands(
+      codeFieldGraph({
+        entities: entities(),
+        links: diagramLinks(diagramQuery.data),
+        model: codeModel(),
+        recent: recentEntities(),
+      }),
+    ),
+  );
+  /** The workspace the route is in (null at the farthest view): the deepest id the path names. */
+  const currentWorkspace = createMemo(() => {
+    const ids = [...pathname().matchAll(/\/(?:clusters|systems|lifecycles|stages|screens)\/([^/]+)/g)].map((match) =>
+      decodeURIComponent(match[1]),
+    );
+    return workspaceFor(islands(), ids.at(-1) ?? null);
+  });
+  const [canvasScale, setCanvasScale] = createSignal<CanvasScaleApi>();
+  const canvasLevel = () => canvasScale()?.level() ?? "L0";
+  const [guide, setGuide] = createSignal<CanvasGuide | null>(null);
+  const [focusEntities, setFocusEntities] = createSignal<string[]>([]);
+  let guideKey = 0;
+  const onScreen = createMemo(() => {
+    const elements = searchActive() ? [] : (diagramData()?.elements() ?? []);
+    return new Set(elements.flatMap((element) => (element.data?.id && !element.data.source ? [element.data.id] : [])));
+  });
+  const placedGuide = createMemo(() =>
+    codeLensOpen() ? placeGuide(guide(), islands(), onScreen(), focusEntities()) : null,
+  );
+  createEffect(() => {
+    if (!codeLensOpen()) setGuide(null);
+  });
+  /** Open a workspace or island, one level down, the way pressing its node on the diagram does. */
+  const enterIsland = (id: string) => {
+    const detail = diagramQuery.data?.details[id];
+    diagramData()?.onNodeTap(id, detail?.kind ?? "", detail?.label ?? id);
+  };
+  const islandsOverview = createMemo<IslandsOverviewModel | null>(() => {
+    const level = canvasLevel();
+    if (level !== "L0" && level !== "L1") return null;
+    const model = islands();
+    const current = currentWorkspace();
+    const named = guide();
+    if (level === "L1" && current) {
+      return {
+        heading: SCALE_WORDS.L1,
+        islands: model.islands
+          .filter((island) => island.workspace === current)
+          .map((island) => ({
+            id: island.id,
+            title: island.title,
+            words: islandWords(model, island.id),
+            current: pathname().includes(`/${encodeURIComponent(island.id)}`),
+            guided: named?.islands.includes(island.id) ?? false,
+          })),
+      };
+    }
+    return {
+      heading: SCALE_WORDS.L0,
+      islands: model.workspaces.map((workspace) => ({
+        id: workspace.id,
+        title: workspace.title,
+        words: workspace.counts ? countWords(workspace.counts) : "Not read yet",
+        current: workspace.id === current,
+        guided:
+          (named?.shores.includes(workspace.id) ?? false) ||
+          (named?.islands.some((id) => model.islands.find((island) => island.id === id)?.workspace === workspace.id) ?? false),
+      })),
+    };
+  });
+  /** What the Code layer covers on the canvas now: the lens and inspector on the left, the bar and its answer below. */
+  const canvasCover = () => {
+    const frame = viewportRef?.getBoundingClientRect();
+    if (!frame || !codeLensOpen()) return {};
+    const right = (selector: string) => {
+      const box = viewportRef?.querySelector(selector)?.getBoundingClientRect();
+      return box && box.width > 0 ? box.right - frame.left : 0;
+    };
+    const intent = viewportRef?.querySelector(".latvor-intent")?.getBoundingClientRect();
+    return {
+      left: Math.max(right(".code-lens"), right(".code-inspector")),
+      bottom: intent && intent.height > 0 ? frame.bottom - intent.top : 0,
+    };
+  };
+  const codeCanvasGuide = (): CodeCanvasGuideBinding => ({
+    guide: guide(),
+    level: canvasLevel(),
+    drilled: canvasScale()?.drilled() ?? false,
+    onQuestion(question) {
+      const answer = codeGuide(question, ++guideKey, islands(), currentWorkspace());
+      if (answer) setGuide(answer);
+      return answer;
     },
-    recent: () => [...diffStatusMap().keys()],
+    onFocus: (object) => setFocusEntities(entitiesOfObject(codeModel(), object?.id ?? null)),
+    onDrill() {
+      const drill = placedGuide()?.drill;
+      if (!drill) return;
+      if (drill.kind === "zoom") canvasScale()?.drill(drill.ids);
+      else enterIsland(drill.id);
+    },
+    onBack: () => canvasScale()?.back(),
+    onClose: () => setGuide(null),
+    overview: islandsOverview(),
+    onEnter: enterIsland,
   });
   const inspectedClassification = createMemo(() => {
     const entity = inspectedHealth();
@@ -593,6 +708,9 @@ export const AppShell: ParentComponent = (props) => {
                 diffVisible={diffVisible()}
                 health={searchActive() ? undefined : healthOverlay()}
                 code={codeLensOpen() ? codeDomain.binding : undefined}
+                guide={searchActive() ? null : placedGuide()}
+                onCanvasScale={(api) => setCanvasScale(() => api)}
+                cover={canvasCover}
                 onNodeTap={(nodeId, kind, label) => {
                   if (searchActive()) {
                     navigate({
@@ -641,7 +759,12 @@ export const AppShell: ParentComponent = (props) => {
             </div>
             <Show when={codeLensOpen() && codeModel()}>
               {(model) => (
-                <CodeCanvasLayer model={model()} pathname={pathname()} primed={codeDomain.primed()} />
+                <CodeCanvasLayer
+                  model={model()}
+                  pathname={pathname()}
+                  primed={codeDomain.primed()}
+                  canvas={codeCanvasGuide()}
+                />
               )}
             </Show>
             <Show when={codeLensOpen() && codeDomain.card()}>
@@ -649,6 +772,11 @@ export const AppShell: ParentComponent = (props) => {
                 <CodeMarkCard
                   title={card().title}
                   anchor={card().anchor}
+                  track={() =>
+                    document
+                      .querySelector(`.graph-node-code-mark[data-code-node="${CSS.escape(card().nodeId)}"]`)
+                      ?.getBoundingClientRect() ?? null
+                  }
                   badges={card().badges}
                   cards={card().cards}
                   onAsk={codeDomain.ask}

@@ -8,4 +8,6 @@ export type GraphCardProps = {
   node: GraphNode;
   zoomTier: GraphZoomTier;
   children?: JSX.Element;
+  /** Drawn in a compound card's header, after its title: an island's Code mark. */
+  accessory?: JSX.Element;
 };

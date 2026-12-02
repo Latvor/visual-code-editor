@@ -17,6 +17,8 @@ type CodeMarkProps = {
   tier: EditorTier;
   /** The node shows its info button in the same corner; the mark sits beside it. */
   besideInfo: boolean;
+  /** An island's mark, drawn in its header after the title, where edges into the island do not run. */
+  inline?: boolean;
   binding: CodeMarkBinding;
 };
 
@@ -40,7 +42,7 @@ export function CodeMark(props: CodeMarkProps) {
           data-code-mark-level="0"
           data-code-node={props.nodeId}
           data-code-kind={props.object.kind}
-          classList={{ "is-beside-info": props.besideInfo }}
+          classList={{ "is-beside-info": props.besideInfo, "is-inline": !!props.inline }}
           data-tone={mark().tone}
           aria-hidden="true"
         />
@@ -54,7 +56,7 @@ export function CodeMark(props: CodeMarkProps) {
         data-code-badges={String(props.object.badges.length)}
         data-code-kind={props.object.kind}
         data-tone={mark().tone}
-        classList={{ "is-beside-info": props.besideInfo }}
+        classList={{ "is-beside-info": props.besideInfo, "is-inline": !!props.inline }}
         aria-expanded={open()}
         aria-controls={open() ? "code-mark-card" : undefined}
         onMouseEnter={(event) => props.binding.onOpen(props.nodeId, event.currentTarget.getBoundingClientRect(), "hover")}

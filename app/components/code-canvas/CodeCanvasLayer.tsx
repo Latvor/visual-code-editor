@@ -9,9 +9,12 @@ import {
 } from "../../lib/code-canvas/extension";
 import { codeCanvasModel, readCodeCanvas, type CodeCanvasModel } from "../../lib/code-canvas/useCodeCanvas";
 import { WATCHER_URL } from "../../lib/watcher-url";
+import type { CanvasGuide, ZoomLevel } from "../../lib/code-canvas/islands";
 import { AssetInspector } from "./AssetInspector";
+import { CanvasGuideCard } from "./CanvasGuideCard";
 import { CodeCanvasLens } from "./CodeCanvasLens";
 import { FloatingIntentBar } from "./FloatingIntentBar";
+import { IslandsOverview, type IslandsOverviewModel } from "./IslandsOverview";
 import type { PrimedAsk } from "./useCodeDomain";
 
 // The shell reads the payload section, builds the live model and hosts the Code
@@ -19,12 +22,35 @@ import type { PrimedAsk } from "./useCodeDomain";
 export { codeCanvasModel, readCodeCanvas };
 export { CodeMarkCard } from "./CodeMarkCard";
 export { useCodeDomain } from "./useCodeDomain";
+export type { IslandsOverviewModel, OverviewIsland } from "./IslandsOverview";
+
+/** How the Code layer and the canvas talk: the answer on the map, the scale, and the islands. */
+export type CodeCanvasGuideBinding = {
+  guide: CanvasGuide | null;
+  level: ZoomLevel;
+  drilled: boolean;
+  /**
+   * The intent bar's highlight callback: a goal or hold-up question is answered on the map
+   * (what it names lights up) and returns the answer; anything else returns null and goes on
+   * to the agent.
+   */
+  onQuestion: (question: string) => CanvasGuide | null;
+  /** The intent bar's focus callback: the object the bar is about, lit on the canvas too. */
+  onFocus: (object: CodeObject | null) => void;
+  onDrill: () => void;
+  onBack: () => void;
+  onClose: () => void;
+  /** The islands at L0 and L1; null up close, where the pieces speak for themselves. */
+  overview: IslandsOverviewModel | null;
+  onEnter: (id: string) => void;
+};
 
 type CodeCanvasLayerProps = {
   model: CodeCanvasModel;
   /** The route, sent with every ask so the answer can see what the reader sees. */
   pathname: string;
   primed: PrimedAsk | null;
+  canvas?: CodeCanvasGuideBinding;
 };
 
 async function askWatcher(pathname: string, prompt: string, focus: CodeObject | null, action: string | null) {
@@ -56,6 +82,8 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
   const [draft, setDraft] = createSignal("");
   const [actionId, setActionId] = createSignal<string | null>(null);
   const [focusRequest, setFocusRequest] = createSignal(0);
+  // Set by "Ask the agent instead", so the next send skips the map and goes to the agent.
+  let toAgent = false;
 
   const selectedAsset = createMemo(() => model().byId.get(selectedId() ?? ""));
   const selectedChange = createMemo(() => model().trending.find((change) => change.id === selectedId()));
@@ -70,6 +98,27 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
       if (current) setFocus(objectById(current.id) ?? null);
     }),
   );
+
+  // The bar's focus lights the same object on the canvas.
+  createEffect(() => props.canvas?.onFocus(focus()));
+
+  const submit = async (prompt: string) => {
+    // An ask an action primed is for the agent; only the person's own question is answered on the map.
+    const skipMap = toAgent || actionId() !== null;
+    toAgent = false;
+    if (!skipMap && props.canvas?.onQuestion(prompt)) {
+      setDraft("");
+      return "";
+    }
+    return askWatcher(props.pathname, prompt, focus(), actionId());
+  };
+
+  const askAgentInstead = (question: string) => {
+    toAgent = true;
+    props.canvas?.onClose();
+    setDraft(question);
+    setFocusRequest((n) => n + 1);
+  };
 
   const inspect = (id: string) => {
     setSelectedId(id);
@@ -127,8 +176,26 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
           setActionId(null);
         }}
         focusRequest={focusRequest()}
-        onSubmit={(prompt) => askWatcher(props.pathname, prompt, focus(), actionId())}
+        onSubmit={submit}
+        above={
+          <Show when={props.canvas?.guide}>
+            {(guide) => (
+              <CanvasGuideCard
+                guide={guide()}
+                level={props.canvas!.level}
+                drilled={props.canvas!.drilled}
+                onDrill={() => props.canvas?.onDrill()}
+                onBack={() => props.canvas?.onBack()}
+                onAskAgent={() => askAgentInstead(guide().question)}
+                onClose={() => props.canvas?.onClose()}
+              />
+            )}
+          </Show>
+        }
       />
+      <Show when={props.canvas?.overview}>
+        {(overview) => <IslandsOverview overview={overview()} onEnter={(id) => props.canvas?.onEnter(id)} />}
+      </Show>
     </div>
   );
 }

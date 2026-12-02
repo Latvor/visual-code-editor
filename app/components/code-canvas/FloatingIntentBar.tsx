@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal, on } from "solid-js";
+import { Show, createEffect, createSignal, on, type JSX } from "solid-js";
 
 import type { CodeObject } from "../../lib/code-canvas/extension";
 
@@ -10,7 +10,10 @@ type FloatingIntentBarProps = {
   onClearFocus: () => void;
   /** Bumped by every ask action so the field takes focus with the prefilled words. */
   focusRequest: number;
+  /** Resolves to the agent's answer, or to nothing when the question was answered on the map. */
   onSubmit: (prompt: string) => Promise<string>;
+  /** Shown above the bar: the answer a question gets on the map. */
+  above?: JSX.Element;
 };
 
 /**
@@ -54,6 +57,7 @@ export function FloatingIntentBar(props: FloatingIntentBarProps) {
 
   return (
     <div class="latvor-intent" data-busy={busy() ? "true" : "false"}>
+      {props.above}
       <Show when={answer()}>
         <div class="latvor-intent-answer" role={failed() ? "alert" : "status"} data-failed={failed() ? "true" : "false"}>
           {answer()}

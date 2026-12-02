@@ -47,6 +47,7 @@ export function CompoundCard(props: GraphCardProps) {
         <Show when={props.zoomTier === "label" || props.zoomTier === "full"}>
           <span class="graph-card-label">{props.node.label}</span>
         </Show>
+        {props.accessory}
       </div>
       <div class="compound-card-children">{props.children}</div>
     </div>
