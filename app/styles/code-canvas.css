@@ -352,3 +352,109 @@
 @media (prefers-reduced-motion: reduce) {
   .code-object-button { transition: none; }
 }
+
+/* ---------------------------------------------------------------- marks on the diagram */
+
+/*
+ * One Code mark per node, inside the node's top-right corner and above its
+ * label line, floating with the card: no edge enters a node, the corner is clear of the select check
+ * (top left), the health badge (top centre), and the test and behaviour badges
+ * (bottom corners), and the mark moves left of the info button where one shows.
+ * Its detail follows the zoom tier: L0 a dot, L1 the kind glyph, L2 the lead
+ * badge, L3 the lead badge and how many more.
+ */
+.graph-node-code-mark {
+  --mark-tone: #8b949e;
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 11px;
+  /* Clear of the select check in the top-left corner. */
+  max-width: calc(100% - 30px);
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--mark-tone);
+  border-radius: 6px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 600 8px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.graph-node-code-mark.is-beside-info { right: 28px; max-width: calc(100% - 54px); }
+/* A health badge straddles the top edge at the centre; the mark stays in the right half. */
+.graph-node[data-health-label] > .graph-node-inner > .graph-node-float > .graph-node-code-mark { max-width: calc(50% - 16px); }
+.graph-node[data-health-label] > .graph-node-inner > .graph-node-float > .graph-node-code-mark.is-beside-info { max-width: calc(50% - 40px); }
+.graph-node-code-mark[data-tone="attention"] { --mark-tone: #d29922; }
+.graph-node-code-mark[data-tone="positive"] { --mark-tone: #3fb950; }
+
+.graph-node-code-mark[data-code-mark-level="0"] {
+  top: 4px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--mark-tone);
+  cursor: default;
+  pointer-events: none;
+}
+
+.graph-node-code-mark:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #58a6ff);
+  outline-offset: 1px;
+}
+.graph-node-code-mark[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--mark-tone); }
+
+.code-mark-glyph { color: var(--mark-tone); flex: none; }
+.code-mark-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.code-mark-more { flex: none; color: #c9d1d9; }
+
+.code-mark-card {
+  --code-line: var(--border, #30363d);
+  --code-muted: #8b949e;
+  --code-ink: var(--text, #e6edf3);
+  --code-accent: #58a6ff;
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0c121e, #111722);
+  box-shadow: var(--shadow-strong);
+  color: var(--text, #e6edf3);
+  font-size: 0.8rem;
+}
+.code-mark-card-title { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.code-mark-card-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.code-mark-card-badge {
+  padding: 1px 7px;
+  border: 1px solid #8b949e;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+.code-mark-card-badge[data-tone="attention"] { border-color: #d29922; }
+.code-mark-card-badge[data-tone="positive"] { border-color: #3fb950; }
+.code-mark-card-domain { display: grid; gap: 6px; }
+.code-mark-card-domain h3 {
+  margin: 0;
+  color: var(--code-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.code-mark-card-domain dl { display: grid; gap: 3px; margin: 0; }
+.code-mark-card-fact { display: flex; justify-content: space-between; gap: 12px; }
+.code-mark-card-fact dt { color: var(--code-muted); }
+.code-mark-card-fact dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.code-mark-card-asks { display: flex; flex-wrap: wrap; gap: 6px; }

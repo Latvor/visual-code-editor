@@ -3,15 +3,15 @@
 
 import {
   CODE_FEATURE_TREND_KIND,
-  type AssetBrowserView,
-  type CanvasObjectDescriptor,
+  type CodeLensSpec,
+  type CodeObject,
 } from "./extension";
 import type { CodeAssetState, CodeCanvasModel, TrendingChange } from "./model";
 
 export type { CodeCanvasModel } from "./model";
 
 export type LensItem = {
-  object: CanvasObjectDescriptor;
+  object: CodeObject;
   badges: string[];
   measure?: string;
 };
@@ -37,7 +37,7 @@ function sortValue(asset: CodeAssetState, sortBy: string | undefined): number {
   return m.debtScore ?? 0;
 }
 
-function measureOf(asset: CodeAssetState, view: AssetBrowserView): string | undefined {
+function measureOf(asset: CodeAssetState, view: CodeLensSpec): string | undefined {
   const m = asset.record.metrics;
   if (view.sortBy === "complexity" && m.complexity !== undefined) return `complexity ${m.complexity}`;
   if (view.sortBy === "churn" && m.churn30d !== undefined) return `${m.churn30d} changes / 30d`;
@@ -66,7 +66,7 @@ function changeItem(change: TrendingChange): LensItem {
   };
 }
 
-function assetGroups(model: CodeCanvasModel, view: AssetBrowserView): LensGroup[] {
+function assetGroups(model: CodeCanvasModel, view: CodeLensSpec): LensGroup[] {
   const assets = model.assets
     .filter((asset) => view.objectKinds.includes(asset.record.kind))
     .sort(
@@ -87,7 +87,7 @@ function assetGroups(model: CodeCanvasModel, view: AssetBrowserView): LensGroup[
     .map(([title, items]) => ({ title, items }));
 }
 
-export function lensGroups(model: CodeCanvasModel, view: AssetBrowserView): LensGroup[] {
+export function lensGroups(model: CodeCanvasModel, view: CodeLensSpec): LensGroup[] {
   if (view.objectKinds.includes(CODE_FEATURE_TREND_KIND)) {
     const items = model.trending.map(changeItem);
     return items.length > 0 ? [{ title: "", items }] : [];
@@ -95,6 +95,6 @@ export function lensGroups(model: CodeCanvasModel, view: AssetBrowserView): Lens
   return assetGroups(model, view);
 }
 
-export function lensCount(model: CodeCanvasModel, view: AssetBrowserView): number {
+export function lensCount(model: CodeCanvasModel, view: CodeLensSpec): number {
   return lensGroups(model, view).reduce((total, group) => total + group.items.length, 0);
 }

@@ -2,8 +2,8 @@ import { For, Show, createSignal } from "solid-js";
 
 import {
   kindSpecFor,
-  type CanvasObjectDescriptor,
-  type IntentAction,
+  type CodeObject,
+  type CodeAskTemplate,
 } from "../../lib/code-canvas/extension";
 import { AssetHoverCard } from "./AssetHoverCard";
 
@@ -11,14 +11,14 @@ import { AssetHoverCard } from "./AssetHoverCard";
 const CARD_ROOM_PX = 280;
 
 type CodeObjectTileProps = {
-  object: CanvasObjectDescriptor;
+  object: CodeObject;
   /** Short words beside the title: trending badges, hotspot rank. */
   badges: readonly string[];
   /** The headline measure for this lens (churn, complexity, lines). */
   measure?: string;
   selected: boolean;
-  onSelect: (object: CanvasObjectDescriptor) => void;
-  onAsk: (action: IntentAction, object: CanvasObjectDescriptor) => void;
+  onSelect: (object: CodeObject) => void;
+  onAsk: (action: CodeAskTemplate, object: CodeObject) => void;
 };
 
 /** One code object on the canvas. It explains itself on hover and on keyboard focus. */

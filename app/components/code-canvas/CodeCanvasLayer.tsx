@@ -4,30 +4,30 @@ import "../../styles/code-canvas.css";
 import {
   CODE_DOMAIN,
   askOnObject,
-  type CanvasObjectDescriptor,
-  type IntentAction,
+  type CodeObject,
+  type CodeAskTemplate,
 } from "../../lib/code-canvas/extension";
-import {
-  codeCanvasModel,
-  readCodeCanvas,
-  type CodeCanvasInputs,
-  type CodeCanvasSection,
-} from "../../lib/code-canvas/useCodeCanvas";
+import { codeCanvasModel, readCodeCanvas, type CodeCanvasModel } from "../../lib/code-canvas/useCodeCanvas";
 import { WATCHER_URL } from "../../lib/watcher-url";
 import { AssetInspector } from "./AssetInspector";
 import { CodeCanvasLens } from "./CodeCanvasLens";
 import { FloatingIntentBar } from "./FloatingIntentBar";
+import type { PrimedAsk } from "./useCodeDomain";
 
-// The shell reads the payload section through this layer, its one door into the Code canvas.
-export { readCodeCanvas };
+// The shell reads the payload section, builds the live model and hosts the Code
+// domain's marks through this layer, its one door into the Code canvas.
+export { codeCanvasModel, readCodeCanvas };
+export { CodeMarkCard } from "./CodeMarkCard";
+export { useCodeDomain } from "./useCodeDomain";
 
-type CodeCanvasLayerProps = CodeCanvasInputs & {
-  section: CodeCanvasSection;
+type CodeCanvasLayerProps = {
+  model: CodeCanvasModel;
   /** The route, sent with every ask so the answer can see what the reader sees. */
   pathname: string;
+  primed: PrimedAsk | null;
 };
 
-async function askWatcher(pathname: string, prompt: string, focus: CanvasObjectDescriptor | null, action: string | null) {
+async function askWatcher(pathname: string, prompt: string, focus: CodeObject | null, action: string | null) {
   const response = await fetch(`${WATCHER_URL}/api/prompt`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -50,9 +50,9 @@ async function askWatcher(pathname: string, prompt: string, focus: CanvasObjectD
  * object in focus, and the floating intent bar the ask actions pre-fill.
  */
 export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
-  const model = createMemo(() => codeCanvasModel(props.section, props));
+  const model = () => props.model;
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
-  const [focus, setFocus] = createSignal<CanvasObjectDescriptor | null>(null);
+  const [focus, setFocus] = createSignal<CodeObject | null>(null);
   const [draft, setDraft] = createSignal("");
   const [actionId, setActionId] = createSignal<string | null>(null);
   const [focusRequest, setFocusRequest] = createSignal(0);
@@ -78,13 +78,29 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
   };
 
   // Asking about an object also inspects it, so the inspector and the bar talk about the same thing.
-  const ask = (action: IntentAction, object: CanvasObjectDescriptor) => {
+  const ask = (action: CodeAskTemplate, object: CodeObject) => {
     setSelectedId(object.id);
     setFocus(object);
     setActionId(action.id);
     setDraft(askOnObject(action, object));
     setFocusRequest((n) => n + 1);
   };
+
+  // An ask from a mark on the diagram lands in the same bar, about the same object.
+  createEffect(
+    on(
+      () => props.primed,
+      (primed) => {
+        if (!primed) return;
+        if (primed.object) setSelectedId(primed.object.id);
+        setFocus(primed.object);
+        setActionId(primed.action);
+        setDraft(primed.prompt);
+        setFocusRequest((n) => n + 1);
+      },
+      { defer: true },
+    ),
+  );
 
   return (
     <div class="code-canvas-layer" data-domain={CODE_DOMAIN}>

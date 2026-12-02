@@ -3,16 +3,16 @@ import { For, Show, type JSX } from "solid-js";
 import {
   MAX_CARD_ACTIONS,
   intentAction,
-  type CanvasObjectDescriptor,
-  type IntentAction,
+  type CodeObject,
+  type CodeAskTemplate,
 } from "../../lib/code-canvas/extension";
 import { TrendSparkline } from "./TrendSparkline";
 
 type AssetHoverCardProps = {
-  object: CanvasObjectDescriptor;
+  object: CodeObject;
   id: string;
   style?: JSX.CSSProperties;
-  onAsk: (action: IntentAction, object: CanvasObjectDescriptor) => void;
+  onAsk: (action: CodeAskTemplate, object: CodeObject) => void;
 };
 
 /** The glance an object gives on hover or focus: what it is, its state now, and what to ask. */
@@ -20,7 +20,7 @@ export function AssetHoverCard(props: AssetHoverCardProps) {
   const actions = () =>
     props.object.hover.actions
       .map(intentAction)
-      .filter((action): action is IntentAction => action !== undefined)
+      .filter((action): action is CodeAskTemplate => action !== undefined)
       .slice(0, MAX_CARD_ACTIONS);
 
   return (

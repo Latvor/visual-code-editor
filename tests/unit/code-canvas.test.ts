@@ -6,11 +6,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
-  CODE_CANVAS_EXTENSION,
-  DOMAIN_CANVAS_EXTENSION_PROFILE,
+  CODE_CANVAS_MANIFEST,
+  CODE_CANVAS_MANIFEST_PROFILE,
   MAX_CARD_FIELDS,
   askOnObject,
-  extensionProblems,
+  manifestProblems,
   intentAction,
 } from "../../app/lib/code-canvas/extension";
 import { lensCount, lensGroups } from "../../app/lib/code-canvas/lens";
@@ -47,21 +47,21 @@ function model(overrides: Partial<LiveDiagramState> = {}) {
   return buildCodeCanvas(section, live(overrides));
 }
 
-test("the code provider is a sound domain-canvas-extension/1", () => {
-  assert.equal(CODE_CANVAS_EXTENSION.profile, DOMAIN_CANVAS_EXTENSION_PROFILE);
-  assert.equal(CODE_CANVAS_EXTENSION.domain, "code");
-  assert.deepEqual(extensionProblems(CODE_CANVAS_EXTENSION), []);
-  const browsers = CODE_CANVAS_EXTENSION.assetBrowsers.map((view) => view.id);
+test("the code manifest is sound", () => {
+  assert.equal(CODE_CANVAS_MANIFEST.profile, CODE_CANVAS_MANIFEST_PROFILE);
+  assert.equal(CODE_CANVAS_MANIFEST.domain, "code");
+  assert.deepEqual(manifestProblems(CODE_CANVAS_MANIFEST), []);
+  const browsers = CODE_CANVAS_MANIFEST.assetBrowsers.map((view) => view.id);
   assert.ok(browsers.includes("code-trending") && browsers.includes("code-debt"));
 });
 
-test("a broken extension is refused before it is mounted", () => {
+test("a broken manifest is refused before anything draws from it", () => {
   const broken = {
-    ...CODE_CANVAS_EXTENSION,
-    objectKinds: [...CODE_CANVAS_EXTENSION.objectKinds, { kind: "business.goal", title: "Goal", glyph: "o", hoverFields: [] }],
+    ...CODE_CANVAS_MANIFEST,
+    objectKinds: [...CODE_CANVAS_MANIFEST.objectKinds, { kind: "business.goal", title: "Goal", glyph: "o", hoverFields: [] }],
     intentActions: [{ id: "x", title: "X", appliesTo: ["code.nothing"], prompt: "no object" }],
   };
-  const problems = extensionProblems(broken);
+  const problems = manifestProblems(broken);
   assert.ok(problems.includes("unscoped kind business.goal"));
   assert.ok(problems.some((p) => p.startsWith("action x does not name")));
   assert.ok(problems.some((p) => p.includes("unknown kind code.nothing")));
@@ -153,7 +153,7 @@ test("an ask action prefills a question naming the object by title, never by id"
 
 test("each lens lists its kinds, groups and orders them", () => {
   const m = model();
-  const view = (id: string) => CODE_CANVAS_EXTENSION.assetBrowsers.find((v) => v.id === id)!;
+  const view = (id: string) => CODE_CANVAS_MANIFEST.assetBrowsers.find((v) => v.id === id)!;
   const trending = lensGroups(m, view("code-trending"));
   assert.deepEqual(trending[0]?.items.map((i) => i.object.title), ["Replay recovery worker", "Router consistent hashing", "Adapter registry cleanup"]);
   const debt = lensGroups(m, view("code-debt"))[0]!.items;

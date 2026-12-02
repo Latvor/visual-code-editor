@@ -1,12 +1,12 @@
 import { Show, createEffect, createSignal, on } from "solid-js";
 
-import type { CanvasObjectDescriptor } from "../../lib/code-canvas/extension";
+import type { CodeObject } from "../../lib/code-canvas/extension";
 
 type FloatingIntentBarProps = {
   draft: string;
   onDraft: (text: string) => void;
   /** The object the question is about; its title travels with the ask. */
-  focus: CanvasObjectDescriptor | null;
+  focus: CodeObject | null;
   onClearFocus: () => void;
   /** Bumped by every ask action so the field takes focus with the prefilled words. */
   focusRequest: number;

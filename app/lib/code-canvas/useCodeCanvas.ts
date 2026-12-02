@@ -11,7 +11,7 @@ import {
   type LiveDiagramState,
 } from "./model";
 
-export { readCodeCanvas, type CodeCanvasSection };
+export { readCodeCanvas, type CodeCanvasModel, type CodeCanvasSection };
 
 /** The live diagram inputs the Code canvas reads. */
 export type CodeCanvasInputs = {

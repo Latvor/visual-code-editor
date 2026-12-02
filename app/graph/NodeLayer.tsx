@@ -9,6 +9,9 @@ import type { PresentationStateService } from "./PresentationStateService";
 import type { TransitionService } from "./TransitionService";
 import { getCardComponent } from "./cards/CardRegistry";
 import { HealthGlyph } from "./HealthGlyph";
+import { CodeMark, type CodeMarkBinding } from "./CodeMark";
+
+export type { CodeMarkBinding };
 import { healthEncoding, type HealthOverlayBinding } from "./health-overlay";
 import type { GraphZoomTier } from "./cards/card-types";
 import type { GraphDefinition, GraphNode } from "./layout/types";
@@ -32,6 +35,7 @@ type NodeLayerProps = {
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
   health?: HealthOverlayBinding;
+  code?: CodeMarkBinding;
   onNodeTap?: (nodeId: string, kind: string, label: string) => void;
   onNodeAnchor: (rect: DOMRect, shape: string) => void;
   onNodeInfo?: (nodeId: string, kind: string, label: string) => void;
@@ -53,6 +57,7 @@ type GraphNodeItemProps = {
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
   health?: HealthOverlayBinding;
+  code?: CodeMarkBinding;
   parentLeft?: number;
   parentTop?: number;
 };
@@ -129,6 +134,11 @@ function GraphNodeItem(props: GraphNodeItemProps) {
     return record ? healthEncoding(record.label) : undefined;
   };
 
+  const codeObject = () => {
+    const object = props.code?.objectFor(props.node.id);
+    return object && !(object.kind === "area" && hasChildren()) ? object : undefined;
+  };
+
   const isFloating = () =>
     !hasChildren() &&
     !isElevated() &&
@@ -170,7 +180,10 @@ function GraphNodeItem(props: GraphNodeItemProps) {
         "--test-coverage-alpha": String(coverageAlpha(cov())),
       }}
       onMouseEnter={() => { if (!isDiffGhost()) setHovered(true); }}
-      onMouseLeave={() => { if (!isDiffGhost()) setHovered(false); }}
+      onMouseLeave={() => {
+        props.code?.onLeave(props.node.id);
+        if (!isDiffGhost()) setHovered(false);
+      }}
       onClick={(event) => {
         event.stopPropagation();
         if (isDiffGhost()) return;
@@ -249,6 +262,24 @@ function GraphNodeItem(props: GraphNodeItemProps) {
           )}
         </Show>
         <div classList={{ "graph-node-float": true, "is-floating": isFloating() }}>
+          {/* An area rolls up code its children already show when it is expanded; it marks only collapsed.
+              The mark floats with its card, so it keeps clear of the label as the card drifts. */}
+          <Show when={!isDiffGhost() && codeObject()}>
+            {(object) => (
+              <CodeMark
+                nodeId={props.node.id}
+                nodeLabel={props.node.label}
+                object={object()}
+                tier={zoomTier()}
+                besideInfo={
+                  !hasChildren() &&
+                  (zoomTier() === "label" || zoomTier() === "full") &&
+                  NAVIGABLE_KINDS.has(props.node.kind)
+                }
+                binding={props.code!}
+              />
+            )}
+          </Show>
           <Dynamic component={Card()} node={props.node} zoomTier={zoomTier()}>
             <For each={sortNodes(childNodes())}>
               {(child) => (
@@ -268,6 +299,7 @@ function GraphNodeItem(props: GraphNodeItemProps) {
                   diffStatusMap={props.diffStatusMap}
                   diffVisible={props.diffVisible}
                   health={props.health}
+                  code={props.code}
                   parentLeft={absoluteLeft()}
                   parentTop={absoluteTop()}
                 />
@@ -355,6 +387,7 @@ export function NodeLayer(props: NodeLayerProps) {
             diffStatusMap={props.diffStatusMap}
             diffVisible={props.diffVisible}
             health={props.health}
+                  code={props.code}
           />
         )}
       </For>

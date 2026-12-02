@@ -12,9 +12,9 @@ import {
   actionsFor,
   kindSpecFor,
   trendWord,
-  type CanvasObjectDescriptor,
+  type CodeObject,
   type CardTone,
-  type HoverCardField,
+  type CodeCardField,
   type ObjectState,
   type TrendSeries,
 } from "./extension";
@@ -53,7 +53,7 @@ export type ChangeBadge = "New feature" | "Large change";
 
 export type TrendingChange = FeatureChange & {
   badges: ChangeBadge[];
-  object: CanvasObjectDescriptor;
+  object: CodeObject;
 };
 
 /** Everything the inspector shows about one asset at this moment. */
@@ -70,7 +70,7 @@ export type CodeAssetState = {
   hotspotRank?: number;
   healthLabel?: string;
   trending: TrendingChange[];
-  object: CanvasObjectDescriptor;
+  object: CodeObject;
 };
 
 export type CodeCanvasModel = {
@@ -172,7 +172,7 @@ function capitalise(word: string | undefined): string | undefined {
   return word ? word[0]?.toUpperCase() + word.slice(1) : undefined;
 }
 
-function hoverFields(state: Omit<CodeAssetState, "object">): HoverCardField[] {
+function hoverFields(state: Omit<CodeAssetState, "object">): CodeCardField[] {
   const { record } = state;
   const m = record.metrics;
   const candidates: [string, string | number | undefined, CardTone?][] = [
@@ -191,17 +191,17 @@ function hoverFields(state: Omit<CodeAssetState, "object">): HoverCardField[] {
     ["Last change", record.lastChange],
   ];
   const allowed = CODE_HOVER_FIELDS[record.kind];
-  const fields: HoverCardField[] = candidates
+  const fields: CodeCardField[] = candidates
     .filter(([label, value]) => allowed.includes(label) && value !== undefined && value !== "")
     .map(([label, value, tone]) => (tone ? { label, value: String(value), tone } : { label, value: String(value) }));
   // Health and hotspot rank are what an engineer checks first; they fill any room left.
-  const extras: HoverCardField[] = [];
+  const extras: CodeCardField[] = [];
   if (state.healthLabel) extras.push({ label: "Health", value: state.healthLabel.replaceAll("_", " ") });
   if (state.hotspotRank) extras.push({ label: "Hotspot rank", value: `#${state.hotspotRank}` });
   return [...fields, ...extras].slice(0, MAX_CARD_FIELDS);
 }
 
-function assetObject(state: Omit<CodeAssetState, "object">, workspace: string, repository: string): CanvasObjectDescriptor {
+function assetObject(state: Omit<CodeAssetState, "object">, workspace: string, repository: string): CodeObject {
   const { record } = state;
   const objectState: ObjectState = state.trending.some((c) => c.feature) ? "new" : LIVE_STATE[state.live];
   return {
@@ -223,7 +223,7 @@ function assetObject(state: Omit<CodeAssetState, "object">, workspace: string, r
   };
 }
 
-function trendObject(change: FeatureChange, badges: ChangeBadge[], workspace: string, repository: string): CanvasObjectDescriptor {
+function trendObject(change: FeatureChange, badges: ChangeBadge[], workspace: string, repository: string): CodeObject {
   return {
     id: change.id,
     domain: CODE_DOMAIN,

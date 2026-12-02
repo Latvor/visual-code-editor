@@ -7,7 +7,13 @@ import {
   Show,
   type ParentComponent,
 } from "solid-js";
-import { CodeCanvasLayer, readCodeCanvas } from "./code-canvas/CodeCanvasLayer";
+import {
+  CodeCanvasLayer,
+  CodeMarkCard,
+  codeCanvasModel,
+  readCodeCanvas,
+  useCodeDomain,
+} from "./code-canvas/CodeCanvasLayer";
 import { DetailPanel } from "./DetailPanel";
 import { HealthInspector } from "./HealthInspector";
 import { PromptDock } from "./PromptDock";
@@ -202,6 +208,31 @@ export const AppShell: ParentComponent = (props) => {
   });
   const codeCanvas = createMemo(() => readCodeCanvas(diagramQuery.data?.codeCanvas));
   const codeLensOpen = createMemo(() => codeVisible() && !!codeCanvas() && !searchActive());
+  const codeModel = createMemo(() => {
+    const section = codeCanvas();
+    if (!section) return null;
+    return codeCanvasModel(section, {
+      data: diagramQuery.data,
+      diffStatusMap: diffStatusMap(),
+      healthLabelFor: (entity) => healthIndex().classificationFor(entity)?.label,
+    });
+  });
+  // The live Code domain marks the diagram through the same host contract Latvor Atlas mounts it with.
+  const codeDomain = useCodeDomain({
+    model: codeModel,
+    active: codeLensOpen,
+    entities: () => {
+      const data = diagramQuery.data;
+      const text = (value: unknown) => (typeof value === "string" && value ? value : null);
+      return Object.entries(data?.details ?? {}).map(([id, detail]) => {
+        const block = data?.code?.byEntity[id]?.map((ref) => data.code?.blocks[ref]).find((item) => item !== undefined);
+        const parent =
+          text(detail.moduleId) ?? text(detail.systemId) ?? text(data?.organizational.systems[id]?.clusterId);
+        return { id, label: detail.label, kind: detail.kind, evidence: block?.path ?? null, parent };
+      });
+    },
+    recent: () => [...diffStatusMap().keys()],
+  });
   const inspectedClassification = createMemo(() => {
     const entity = inspectedHealth();
     return entity ? healthOverlay()?.classificationFor(entity.id) : undefined;
@@ -561,6 +592,7 @@ export const AppShell: ParentComponent = (props) => {
                 diffStatusMap={diffStatusMap()}
                 diffVisible={diffVisible()}
                 health={searchActive() ? undefined : healthOverlay()}
+                code={codeLensOpen() ? codeDomain.binding : undefined}
                 onNodeTap={(nodeId, kind, label) => {
                   if (searchActive()) {
                     navigate({
@@ -607,14 +639,22 @@ export const AppShell: ParentComponent = (props) => {
                 {props.children}
               </div>
             </div>
-            <Show when={codeLensOpen() && codeCanvas()}>
-              {(section) => (
-                <CodeCanvasLayer
-                  section={section()}
-                  data={diagramQuery.data}
-                  diffStatusMap={diffStatusMap()}
-                  healthLabelFor={(entity) => healthIndex().classificationFor(entity)?.label}
-                  pathname={pathname()}
+            <Show when={codeLensOpen() && codeModel()}>
+              {(model) => (
+                <CodeCanvasLayer model={model()} pathname={pathname()} primed={codeDomain.primed()} />
+              )}
+            </Show>
+            <Show when={codeLensOpen() && codeDomain.card()}>
+              {(card) => (
+                <CodeMarkCard
+                  title={card().title}
+                  anchor={card().anchor}
+                  badges={card().badges}
+                  cards={card().cards}
+                  onAsk={codeDomain.ask}
+                  onHold={codeDomain.hold}
+                  onRelease={codeDomain.release}
+                  onClose={codeDomain.close}
                 />
               )}
             </Show>

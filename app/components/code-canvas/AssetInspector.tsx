@@ -2,8 +2,8 @@ import { For, Show, type JSX } from "solid-js";
 
 import {
   intentAction,
-  type CanvasObjectDescriptor,
-  type IntentAction,
+  type CodeObject,
+  type CodeAskTemplate,
 } from "../../lib/code-canvas/extension";
 import { liveWord, type CodeAssetState, type TrendingChange } from "../../lib/code-canvas/model";
 import { TrendSparkline } from "./TrendSparkline";
@@ -13,7 +13,7 @@ type AssetInspectorProps = {
   change?: TrendingChange;
   assetTitle: (id: string) => string | undefined;
   onInspect: (id: string) => void;
-  onAsk: (action: IntentAction, object: CanvasObjectDescriptor) => void;
+  onAsk: (action: CodeAskTemplate, object: CodeObject) => void;
   onClose: () => void;
 };
 
@@ -44,9 +44,9 @@ function Facts(props: { rows: [string, string | number | undefined][] }) {
   );
 }
 
-function AskRow(props: { object: CanvasObjectDescriptor; onAsk: AssetInspectorProps["onAsk"] }) {
+function AskRow(props: { object: CodeObject; onAsk: AssetInspectorProps["onAsk"] }) {
   const actions = () =>
-    props.object.hover.actions.map(intentAction).filter((a): a is IntentAction => a !== undefined);
+    props.object.hover.actions.map(intentAction).filter((a): a is CodeAskTemplate => a !== undefined);
   return (
     <div class="code-inspector-actions">
       <For each={actions()}>

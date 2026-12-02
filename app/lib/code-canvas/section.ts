@@ -14,9 +14,10 @@ import {
   type TrendPoint,
   type TrendSeries,
 } from "./extension";
+import { codeKey, readCapability, subjectKey } from "./capability";
 
 export const CODE_CANVAS_FORMAT = "code-asset-canvas/1";
-export const CAPABILITY_VIEW_FORMAT = "capability-view/1";
+export { CAPABILITY_VIEW_FORMAT } from "./capability";
 
 export const CODE_LIVE_STATES = ["changing", "building", "testing", "failing", "steady"] as const;
 export type CodeLiveState = (typeof CODE_LIVE_STATES)[number];
@@ -68,15 +69,19 @@ export type FeatureChange = {
   assets: string[];
 };
 
-/** The parts of a `capability-view/1` payload the code canvas draws. */
+/** The parts of a capability the code canvas draws, read through the shared Business contract. */
 export type CapabilityView = {
+  /** Business's `object_id`: the same capability on the same subject has the same id on every canvas. */
+  objectId: string;
   capability: string;
   title: string;
-  subjectDomain: string;
+  subjectDomain: "business" | "code";
   subjectKey: string;
   owner: string;
   maturity: string;
   state: string;
+  /** Proven and possible shares in parts per million, when the scope has one denominator. */
+  boundsPpm: [number, number] | null;
   /** `repository[:path][#symbol]` keys of the code assets carrying it. */
   assetKeys: string[];
   activeDeltas: number;
@@ -123,8 +128,7 @@ function list<T>(value: unknown, read: (item: unknown) => T | null): T[] {
 
 /** `repository[:path][#symbol]`, the commit-independent identity of a code asset. */
 export function codeAssetKey(repository: string, path?: string, symbol?: string): string {
-  const located = path ? `${repository}:${path}` : repository;
-  return symbol ? `${located}#${symbol}` : located;
+  return codeKey(repository, path, symbol);
 }
 
 const METRIC_NAMES = ["churn30d", "complexity", "debtScore", "fanIn", "fanOut", "tests", "owners"] as const;
@@ -207,37 +211,25 @@ function readChange(value: unknown): FeatureChange | null {
   };
 }
 
-function readCodeAssetKey(value: unknown): string | null {
-  if (!isRecord(value) || !isText(value.repository)) return null;
-  return codeAssetKey(value.repository, text(value.path), text(value.symbol));
-}
-
-function subjectKey(subject: Json): string | null {
-  if (subject.domain === "code") return readCodeAssetKey(subject);
-  return isText(subject.key) ? subject.key : null;
-}
-
-/** Read the drawable part of a `capability-view/1` payload. */
+/** Read a `capability-view/1` payload or `latvor-canvas-object/1` descriptor; one Business would refuse is skipped. */
 export function readCapabilityView(value: unknown): CapabilityView | null {
-  if (!isRecord(value) || value.format !== CAPABILITY_VIEW_FORMAT) return null;
-  const { capability, title, owner, maturity, state, subject } = value;
-  if (![capability, title, owner, maturity, state].every(isText) || !isRecord(subject)) return null;
-  const key = subjectKey(subject);
-  if (!isText(subject.domain) || key === null) return null;
-  const signals = Array.isArray(value.signals) ? value.signals.filter(isRecord) : [];
+  const read = readCapability(value);
+  if (!read.ok) return null;
+  const { object } = read;
+  const { view } = object;
   return {
-    capability: capability as string,
-    title: title as string,
-    subjectDomain: subject.domain,
-    subjectKey: key,
-    owner: owner as string,
-    maturity: maturity as string,
-    state: state as string,
-    assetKeys: list(value.assets, readCodeAssetKey),
-    activeDeltas: list(value.deltas, (d) => (isRecord(d) && d.stage !== "landed" ? d : null)).length,
-    overLimitSignals: signals.filter(
-      (s) => isText(s.limit) && isText(s.value) && Number(s.value) > Number(s.limit),
-    ).length,
+    objectId: object.object_id,
+    capability: view.capability,
+    title: view.title,
+    subjectDomain: view.subject.domain,
+    subjectKey: subjectKey(view.subject),
+    owner: view.owner,
+    maturity: view.maturity,
+    state: view.state,
+    boundsPpm: object.bounds_ppm,
+    assetKeys: view.assets.map((asset) => codeKey(asset.repository, asset.path, asset.symbol)),
+    activeDeltas: object.active_deltas,
+    overLimitSignals: object.over_limit_signals,
   };
 }
 

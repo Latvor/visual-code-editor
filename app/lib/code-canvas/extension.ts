@@ -1,21 +1,21 @@
-// The Code domain's extension of the Latvor canvas.
+// The Code domain's vocabulary: its object kinds, the fields each kind's card
+// may show, its lenses and its ask templates.
 //
-// The general Latvor canvas lets each domain contribute its own objects, hover
-// cards, asset browsers and intent actions through one declarative contract,
-// `domain-canvas-extension/1`. This module carries the structural types of that
-// contract and the Code domain's provider: engineers browse the code itself
-// (structure, algorithms, capabilities, hotspots and technical debt) and the
-// large changes and new features trending now, and ask about any of them through
-// the floating intent bar. Everything here is plain data with no DOM, storage,
-// network or clock access, so a host can validate the provider before mounting it.
+// Engineers browse the code itself (structure, algorithms, capabilities,
+// hotspots and technical debt) and the large changes and new features trending
+// now, and ask about any of them through the floating intent bar. This manifest
+// is what the editor's own lens draws. The Latvor Atlas host reads the same
+// vocabulary through its `DomainCanvasExtension` contract, built in `atlas.ts`.
+// Everything here is plain data with no DOM, storage, network or clock access,
+// so the manifest can be validated before anything is mounted.
 
-export const DOMAIN_CANVAS_EXTENSION_PROFILE = "domain-canvas-extension/1";
+export const CODE_CANVAS_MANIFEST_PROFILE = "code-canvas-manifest/1";
 
 export type CardTone = "neutral" | "keep" | "attention";
 
 export type ObjectState = "moving" | "steady" | "waiting" | "stuck" | "new" | "unknown";
 
-export interface HoverCardField {
+export interface CodeCardField {
   label: string;
   value: string;
   tone?: CardTone;
@@ -45,18 +45,18 @@ export const MAX_CARD_FIELDS = 6;
 export const MAX_CARD_ACTIONS = 3;
 
 /** The card an object shows on hover and on keyboard focus. */
-export interface HoverCardSpec {
+export interface CodeCard {
   title: string;
   /** What kind of thing this is, in a word or two ("Hotspot"). */
   kindLabel: string;
   summary?: string;
-  fields: readonly HoverCardField[];
+  fields: readonly CodeCardField[];
   /** Intent action ids the card offers; each pre-fills the floating intent bar. */
   actions: readonly string[];
   trend?: TrendSeries;
 }
 
-export interface CanvasLink {
+export interface CodeLink {
   to: string;
   relation: string;
 }
@@ -65,7 +65,7 @@ export interface CanvasLink {
  * One object on the canvas. `id` is opaque and never drawn; `title` is what the
  * reader sees; `kind` is namespaced by the declaring domain ("code.hotspot").
  */
-export interface CanvasObjectDescriptor {
+export interface CodeObject {
   id: string;
   domain: string;
   kind: string;
@@ -73,11 +73,11 @@ export interface CanvasObjectDescriptor {
   workspace: string;
   goal?: string;
   state: ObjectState;
-  hover: HoverCardSpec;
-  links?: readonly CanvasLink[];
+  hover: CodeCard;
+  links?: readonly CodeLink[];
 }
 
-export interface CanvasObjectKindSpec {
+export interface CodeObjectKindSpec {
   kind: string;
   title: string;
   glyph: string;
@@ -86,7 +86,7 @@ export interface CanvasObjectKindSpec {
 }
 
 /** A browsable reading of a domain's objects, opened on the canvas. */
-export interface AssetBrowserView {
+export interface CodeLensSpec {
   id: string;
   title: string;
   glyph: string;
@@ -97,21 +97,21 @@ export interface AssetBrowserView {
 }
 
 /** `prompt` is a template: `{title}` becomes the object's title. */
-export interface IntentAction {
+export interface CodeAskTemplate {
   id: string;
   title: string;
   appliesTo: readonly string[];
   prompt: string;
 }
 
-export interface DomainCanvasExtension {
-  profile: typeof DOMAIN_CANVAS_EXTENSION_PROFILE;
+export interface CodeCanvasManifest {
+  profile: typeof CODE_CANVAS_MANIFEST_PROFILE;
   domain: string;
   title: string;
   version: string;
-  objectKinds: readonly CanvasObjectKindSpec[];
-  assetBrowsers: readonly AssetBrowserView[];
-  intentActions: readonly IntentAction[];
+  objectKinds: readonly CodeObjectKindSpec[];
+  assetBrowsers: readonly CodeLensSpec[];
+  intentActions: readonly CodeAskTemplate[];
 }
 
 // ------------------------------------------------------------------ code provider
@@ -146,7 +146,7 @@ const SECOND_ACTION: Partial<Record<string, string>> = {
   "code.feature-trend": "code-review-change",
 };
 
-const INTENT_ACTIONS: readonly IntentAction[] = [
+const INTENT_ACTIONS: readonly CodeAskTemplate[] = [
   {
     id: "code-ask",
     title: "Ask about this",
@@ -179,7 +179,7 @@ const INTENT_ACTIONS: readonly IntentAction[] = [
   },
 ];
 
-function kindSpec(kind: CodeObjectKind, title: string, glyph: string): CanvasObjectKindSpec {
+function kindSpec(kind: CodeObjectKind, title: string, glyph: string): CodeObjectKindSpec {
   return {
     kind,
     title,
@@ -189,8 +189,8 @@ function kindSpec(kind: CodeObjectKind, title: string, glyph: string): CanvasObj
   };
 }
 
-export const CODE_CANVAS_EXTENSION: DomainCanvasExtension = {
-  profile: DOMAIN_CANVAS_EXTENSION_PROFILE,
+export const CODE_CANVAS_MANIFEST: CodeCanvasManifest = {
+  profile: CODE_CANVAS_MANIFEST_PROFILE,
   domain: CODE_DOMAIN,
   title: "Code",
   version: "1",
@@ -213,8 +213,8 @@ export const CODE_CANVAS_EXTENSION: DomainCanvasExtension = {
   intentActions: INTENT_ACTIONS,
 };
 
-export function kindSpecFor(kind: string): CanvasObjectKindSpec | undefined {
-  return CODE_CANVAS_EXTENSION.objectKinds.find((spec) => spec.kind === kind);
+export function kindSpecFor(kind: string): CodeObjectKindSpec | undefined {
+  return CODE_CANVAS_MANIFEST.objectKinds.find((spec) => spec.kind === kind);
 }
 
 /** The ask action first, then the kind's own action. */
@@ -223,24 +223,24 @@ export function actionsFor(kind: string): string[] {
   return second ? ["code-ask", second] : ["code-ask"];
 }
 
-export function intentAction(id: string): IntentAction | undefined {
-  return CODE_CANVAS_EXTENSION.intentActions.find((action) => action.id === id);
+export function intentAction(id: string): CodeAskTemplate | undefined {
+  return CODE_CANVAS_MANIFEST.intentActions.find((action) => action.id === id);
 }
 
 /**
  * The words the floating intent bar opens with when a reader picks an action on
  * an object. The question names the object by its title, never by its id.
  */
-export function askOnObject(action: IntentAction, object: CanvasObjectDescriptor): string {
+export function askOnObject(action: CodeAskTemplate, object: CodeObject): string {
   return action.prompt.replaceAll("{title}", object.title);
 }
 
 /** Problems that would stop a host from mounting an extension; empty when sound. */
-export function extensionProblems(extension: DomainCanvasExtension): string[] {
+export function manifestProblems(extension: CodeCanvasManifest): string[] {
   const problems: string[] = [];
   const kinds = new Set(extension.objectKinds.map((spec) => spec.kind));
   const actions = new Set(extension.intentActions.map((action) => action.id));
-  if (extension.profile !== DOMAIN_CANVAS_EXTENSION_PROFILE) problems.push("profile");
+  if (extension.profile !== CODE_CANVAS_MANIFEST_PROFILE) problems.push("profile");
   if (kinds.size !== extension.objectKinds.length) problems.push("duplicate object kind");
   for (const spec of extension.objectKinds) {
     if (!spec.kind.startsWith(`${extension.domain}.`)) problems.push(`unscoped kind ${spec.kind}`);

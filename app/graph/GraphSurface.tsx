@@ -20,7 +20,7 @@ import {
   runCollapseEnter,
 } from "./DrillTransition";
 import { captureClickRect, consumeTransitionContext } from "./drill-transition-context";
-import { NodeLayer } from "./NodeLayer";
+import { NodeLayer, type CodeMarkBinding } from "./NodeLayer";
 import { elementsToGraph, resolveGraphDirection } from "./layout/adapter";
 import { computeElkLayout } from "./layout/elk-layout";
 import type { GraphDefinition, GraphNode } from "./layout/types";
@@ -41,6 +41,7 @@ type GraphSurfaceProps = {
   diffStatusMap?: DiffStatusMap;
   diffVisible?: boolean;
   health?: HealthOverlayBinding;
+  code?: CodeMarkBinding;
 };
 
 const EMPTY_GRAPH: GraphDefinition = {
@@ -430,6 +431,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
           diffStatusMap={props.diffStatusMap}
           diffVisible={props.diffVisible}
           health={props.health}
+          code={props.code}
         />
         <EdgeHitLayer
           graph={activeGraph()}

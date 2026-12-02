@@ -1,10 +1,10 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 
 import {
-  CODE_CANVAS_EXTENSION,
-  type AssetBrowserView,
-  type CanvasObjectDescriptor,
-  type IntentAction,
+  CODE_CANVAS_MANIFEST,
+  type CodeLensSpec,
+  type CodeObject,
+  type CodeAskTemplate,
 } from "../../lib/code-canvas/extension";
 import { lensCount, lensGroups, type CodeCanvasModel } from "../../lib/code-canvas/lens";
 import { CodeObjectTile } from "./CodeObjectTile";
@@ -13,18 +13,18 @@ import { TrendSparkline } from "./TrendSparkline";
 type CodeCanvasLensProps = {
   model: CodeCanvasModel;
   selectedId: string | null;
-  onSelect: (object: CanvasObjectDescriptor) => void;
-  onAsk: (action: IntentAction, object: CanvasObjectDescriptor) => void;
+  onSelect: (object: CodeObject) => void;
+  onAsk: (action: CodeAskTemplate, object: CodeObject) => void;
 };
 
 function LensTabs(props: {
   model: CodeCanvasModel;
-  active: AssetBrowserView;
-  onPick: (view: AssetBrowserView) => void;
+  active: CodeLensSpec;
+  onPick: (view: CodeLensSpec) => void;
 }) {
   return (
     <div class="code-lens-tabs" role="tablist" aria-label="Code lenses">
-      <For each={CODE_CANVAS_EXTENSION.assetBrowsers}>
+      <For each={CODE_CANVAS_MANIFEST.assetBrowsers}>
         {(view) => (
           <button
             type="button"
@@ -64,9 +64,9 @@ function DebtTrendStrip(props: { model: CodeCanvasModel }) {
  * themselves on hover and can be asked about.
  */
 export function CodeCanvasLens(props: CodeCanvasLensProps) {
-  const [active, setActive] = createSignal<AssetBrowserView>(
-    CODE_CANVAS_EXTENSION.assetBrowsers.find((view) => view.id === "code-trending") ??
-      CODE_CANVAS_EXTENSION.assetBrowsers[0]!,
+  const [active, setActive] = createSignal<CodeLensSpec>(
+    CODE_CANVAS_MANIFEST.assetBrowsers.find((view) => view.id === "code-trending") ??
+      CODE_CANVAS_MANIFEST.assetBrowsers[0]!,
   );
   const groups = createMemo(() => lensGroups(props.model, active()));
 
