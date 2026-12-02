@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from dataclasses import fields as dc_fields
@@ -27,8 +28,11 @@ def load_workspace(path: str) -> WorkspaceModel:
     from visual_code_editor.model.organizational import Component, OrganizationalEdge
     from visual_code_editor.model.workspace import WorkspaceModel
 
-    with open(path) as f:
-        raw = json.load(f)
+    if path == "-":
+        raw = json.load(sys.stdin)
+    else:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
 
     components = {k: _reconstruct(Component, v) for k, v in raw.get("components", {}).items()}
     stores = {k: _reconstruct(Component, v) for k, v in raw.get("stores", {}).items()}
@@ -67,15 +71,21 @@ def _ws_to_dict(obj):
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        print("Usage: export_json_cli.py <workspace.json>", file=sys.stderr)
-        sys.exit(1)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("workspace")
+    parser.add_argument("--graph-edition", help="Emit a versioned diagram projection for a bound graph record.")
+    args = parser.parse_args()
+    if args.graph_edition is not None and not args.graph_edition.strip():
+        parser.error("--graph-edition must be nonempty")
 
     from visual_code_editor.export_json import export_diagram_json
     from visual_code_editor.render.workspace_bridge import workspace_to_site_model
 
-    ws = load_workspace(sys.argv[1])
+    ws = load_workspace(args.workspace)
     site = workspace_to_site_model(ws)
+    for key in ("tests", "diffs"):
+        if key in ws.metadata:
+            site[key] = ws.metadata[key]
     # Attach workspace behavioral data for scenario generation
     site["_workspace"] = {
         "lifecycles": {k: _ws_to_dict(v) for k, v in ws.lifecycles.items()},
@@ -83,6 +93,8 @@ def main() -> None:
         "steps": {k: _ws_to_dict(v) for k, v in ws.steps.items()},
     }
     data = export_diagram_json(site)
+    if args.graph_edition is not None:
+        data["edition"] = args.graph_edition
     json.dump(data, sys.stdout, separators=(",", ":"), sort_keys=True)
 
 

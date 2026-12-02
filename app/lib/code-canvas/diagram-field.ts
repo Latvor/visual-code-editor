@@ -38,7 +38,7 @@ function slices(data: DiagramData): { elements: DiagramElementDefinition[] }[] {
 }
 
 /** Every link the diagram draws, read as "source rests on target", once each. */
-export function diagramLinks(data: DiagramData | undefined): CodeLink[] {
+export function diagramLinks(data: DiagramData | undefined, useKindAsLabel = false): CodeLink[] {
   if (!data) return [];
   const seen = new Set<string>();
   const links: CodeLink[] = [];
@@ -50,7 +50,8 @@ export function diagramLinks(data: DiagramData | undefined): CodeLink[] {
       const key = `${from}\u0000${to}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      links.push({ from, to, label: text(element.data?.label) ?? undefined });
+      const label = text(element.data?.label) ?? (useKindAsLabel ? text(element.data?.kind) : null);
+      links.push({ from, to, label: label ?? undefined });
     }
   }
   return links;

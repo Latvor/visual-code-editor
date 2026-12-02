@@ -73,13 +73,12 @@ export type DiagramEntityTestRecord = {
 export type DiagramTests = {
   run: {
     id: string;
-    source: "fixture";
     generatedAt: string;
     status: "failed" | "passed";
     passed: number;
     failed: number;
     skipped: number;
-  };
+  } & ({ source: "fixture" } | { source: "live"; revision: string });
   byEntity: Record<string, DiagramEntityTestRecord>;
 };
 
@@ -97,14 +96,13 @@ export type DiagramDiffRecord = {
   id: string;
   title: string;
   subtitle?: string;
-  source: "fixture";
   summary: {
     addedNodes: number;
     removedNodes: number;
   };
   addedNodes: DiagramDiffNodeChange[];
   removedNodes: DiagramDiffNodeChange[];
-};
+} & ({ source: "fixture" } | { source: "live"; baseRevision: string; headRevision: string });
 
 export type DiagramDiffs = {
   defaultDiffId: string;
@@ -140,6 +138,7 @@ export type DiagramUiData = {
 };
 
 export type DiagramData = {
+  edition?: string;
   organizational: {
     root: DiagramSlice;
     clusters: Record<

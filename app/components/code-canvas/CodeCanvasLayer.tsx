@@ -58,18 +58,21 @@ type CodeCanvasLayerProps = {
   model: CodeCanvasModel;
   /** The route, sent with every ask so the answer can see what the reader sees. */
   pathname: string;
+  edition?: string;
   primed: PrimedAsk | null;
   canvas?: CodeCanvasGuideBinding;
 };
 
-async function askWatcher(pathname: string, prompt: string, focus: CodeObject | null, action: string | null) {
+async function askWatcher(props: CodeCanvasLayerProps, prompt: string, focus: CodeObject | null, action: string | null) {
+  const entity = focus ? props.model.byId.get(focus.id)?.structure.entity ?? focus.id : null;
   const response = await fetch(`${WATCHER_URL}/api/prompt`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      pathname,
+      pathname: props.pathname,
+      edition: props.edition,
       prompt,
-      selection: focus ? [{ id: focus.id, kind: focus.kind, label: focus.title }] : [],
+      selection: entity ? [{ id: entity }] : [],
       context: focus ? { domain: CODE_DOMAIN, object: focus.id, kind: focus.kind, action } : { domain: CODE_DOMAIN },
     }),
   });
@@ -122,7 +125,7 @@ export function CodeCanvasLayer(props: CodeCanvasLayerProps) {
       setDraft("");
       return "";
     }
-    return askWatcher(props.pathname, prompt, focus(), actionId());
+    return askWatcher(props, prompt, focus(), actionId());
   };
 
   const askAgentInstead = (question: string) => {

@@ -663,6 +663,7 @@ def export_diagram_json(site: dict) -> dict:
         },
         "combined": combined,
         "details": details,
+        **{key: site[key] for key in ("tests", "diffs") if site.get(key) is not None},
     }
 
 

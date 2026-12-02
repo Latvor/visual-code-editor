@@ -2,6 +2,7 @@ import { useLocation } from "@tanstack/solid-router";
 import type { JSX } from "solid-js";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { WATCHER_URL } from "../lib/watcher-url";
+import { panelPromptOriginLabel, readPanelPromptOrigin, type PanelPromptOrigin } from "../lib/panel-prompt-origin";
 
 type PanelPromptCodeBlock = {
   id: string;
@@ -35,6 +36,7 @@ type PromptMode = "ask" | "edit";
 type PanelPromptAnswer = {
   kind: "answer";
   response: string;
+  origin: PanelPromptOrigin | null;
 };
 
 type PanelPromptEdit = {
@@ -49,6 +51,7 @@ type PanelPromptEdit = {
 type PanelPromptCodeEdit = {
   kind: "code-edit";
   response: string;
+  origin: PanelPromptOrigin | null;
   edits: PanelPromptEdit[];
 };
 
@@ -147,6 +150,7 @@ export function PanelPrompt(props: PanelPromptProps) {
         setResult({
           kind: "answer",
           response: data.response,
+          origin: readPanelPromptOrigin(data.origin),
         });
         return;
       }
@@ -159,6 +163,7 @@ export function PanelPrompt(props: PanelPromptProps) {
         setResult({
           kind: "code-edit",
           response: data.response,
+          origin: readPanelPromptOrigin(data.origin),
           edits: data.edits.map((edit: Record<string, unknown>) => ({
             blockId: typeof edit.blockId === "string" ? edit.blockId : "",
             path: typeof edit.path === "string" ? edit.path : "",
@@ -202,7 +207,9 @@ export function PanelPrompt(props: PanelPromptProps) {
     >
       <div class="detail-prompt-header">
         <h3 class="detail-prompt-title">Panel Prompt</h3>
-        <span class="detail-prompt-badge">Fixture-backed</span>
+        <Show when={panelPromptOriginLabel(result()?.origin)}>
+          {(label) => <span class="detail-prompt-badge">{label()}</span>}
+        </Show>
       </div>
 
       <div class="detail-prompt-mode" role="tablist" aria-label="Prompt mode">

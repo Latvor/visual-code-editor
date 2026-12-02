@@ -52,7 +52,8 @@ import {
   useWatchSubscription,
   type WatcherState,
 } from "../lib/live/useWatchSubscription";
-import { useDiagramData } from "../lib/diagram-data";
+import { DiagramUnavailable, useDiagramData } from "../lib/diagram-data";
+import { diagramDiffControl, diagramTestControl } from "../lib/diagram-controls";
 import { indexGraphHealth } from "../lib/graph-health";
 import { WATCHER_URL } from "../lib/watcher-url";
 
@@ -210,15 +211,10 @@ export const AppShell: ParentComponent = (props) => {
   const selectedPromptNodes = createMemo(() => selectionApi()?.selectedNodes() ?? []);
   const testsData = createMemo(() => diagramQuery.data?.tests ?? null);
   const testByEntity = createMemo(() => testsData()?.byEntity ?? {});
-  const hasTests = createMemo(() => Object.keys(testByEntity()).length > 0);
-  const diffsData = createMemo(() => diagramQuery.data?.diffs ?? null);
-  const currentDiff = createMemo(() => {
-    const diffs = diffsData();
-    if (!diffs) return null;
-    return diffs.byId[diffs.defaultDiffId] ?? null;
-  });
+  const testControl = createMemo(() => diagramTestControl(diagramQuery.data?.tests));
+  const diffControl = createMemo(() => diagramDiffControl(diagramQuery.data?.diffs));
+  const currentDiff = () => diffControl()?.diff ?? null;
   const diffStatusMap = createMemo(() => buildDiffStatusMap(currentDiff()));
-  const hasDiff = createMemo(() => !!currentDiff());
   const healthIndex = createMemo(() => indexGraphHealth(diagramQuery.data?.health));
   const hasHealth = createMemo(() => healthIndex().size > 0);
   const healthOverlay = createMemo<HealthOverlayBinding | undefined>(() => {
@@ -559,6 +555,7 @@ export const AppShell: ParentComponent = (props) => {
         pathname: location().pathname,
         prompt,
         selection,
+        edition: diagramQuery.data?.edition,
       }),
     });
 
@@ -630,7 +627,7 @@ export const AppShell: ParentComponent = (props) => {
                 <span class="watcher-refresh-badge">↻</span>
               </Show>
             </button>
-            <Show when={hasTests()}>
+            <Show when={testControl()}>
               <button
                 type="button"
                 classList={{
@@ -640,13 +637,15 @@ export const AppShell: ParentComponent = (props) => {
                 role="switch"
                 aria-checked={testsVisible()}
                 aria-label={`Test overlays ${testsVisible() ? "on" : "off"}`}
+                title={testControl()?.title}
+                aria-description={testControl()?.title}
                 onClick={() => setTestsVisible((value) => !value)}
               >
-                <span class="toolbar-tests-dot" data-status={testsData()?.run.status} />
+                <span class="toolbar-tests-dot" data-status={testControl()?.status} />
                 <span>Tests</span>
               </button>
             </Show>
-            <Show when={hasDiff()}>
+            <Show when={diffControl()}>
               <button
                 type="button"
                 classList={{
@@ -656,7 +655,8 @@ export const AppShell: ParentComponent = (props) => {
                 role="switch"
                 aria-checked={diffVisible()}
                 aria-label={`Diff overlay ${diffVisible() ? "on" : "off"}`}
-                title={currentDiff()?.title || "Diff"}
+                title={diffControl()?.title}
+                aria-description={diffControl()?.title}
                 onClick={() => setDiffVisible((value) => !value)}
               >
                 <span class="toolbar-diff-glyph">{"\u00B1"}</span>
@@ -783,6 +783,9 @@ export const AppShell: ParentComponent = (props) => {
             </div>
           </div>
         </header>
+        <Show when={diagramQuery.error instanceof DiagramUnavailable}>
+          <p role="alert">{diagramQuery.error?.message}</p>
+        </Show>
 
         <nav id="breadcrumb" class="breadcrumb-bar" aria-label="Breadcrumb">
           {breadcrumbs().map((crumb, i) => (
@@ -877,6 +880,7 @@ export const AppShell: ParentComponent = (props) => {
                 <CodeCanvasLayer
                   model={model()}
                   pathname={pathname()}
+                  edition={diagramQuery.data?.edition}
                   primed={codeDomain.primed()}
                   canvas={codeCanvasGuide()}
                 />

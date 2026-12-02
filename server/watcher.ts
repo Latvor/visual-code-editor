@@ -10,9 +10,12 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ActivityLog, grantCovers, readGrant, type Grant } from "./activity";
+import { diagramSource, DiagramSourceError } from "./diagram-source";
+import { graphAnswer } from "./graph-answer";
+import type { PanelPromptOrigin } from "../app/lib/panel-prompt-origin";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = join(__dirname, ".watch-config.json");
@@ -82,7 +85,7 @@ type PanelPromptEdit = {
   }>;
 };
 
-type PanelPromptResponse = PanelPromptAnswer | PanelPromptEdit;
+type PanelPromptResponse = (PanelPromptAnswer | PanelPromptEdit) & { origin?: PanelPromptOrigin };
 
 type ValidateBodyResult =
   | { ok: true; parsed: PanelPromptRequest }
@@ -104,7 +107,7 @@ type ExtractJsonResult =
   | { parsed: unknown; parsePath: "raw" | "brace" | "fenced" | "lenient" }
   | { parsed: null; parsePath: "degraded" };
 
-const app = express();
+export const app = express();
 app.use(cors());
 app.use(express.json());
 
@@ -724,28 +727,38 @@ const PROJECT_ROOT = join(__dirname, "..");
 const DIAGRAM_JSON_PATH = process.env.DIAGRAM_JSON
   || join(PROJECT_ROOT, "dist", "data", "diagram.json");
 
-app.get("/api/diagram", async (_req, res) => {
-  try {
-    const data = await readFile(DIAGRAM_JSON_PATH, "utf-8");
-    res.setHeader("Content-Type", "application/json");
-    res.send(data);
-  } catch {
-    res.status(404).json({ error: "Run: python3 src/visual_code_editor/export_json_cli.py <workspace.json> > dist/data/diagram.json" });
-  }
-});
-
-app.post("/api/prompt", (req, res) => {
-  const selection = Array.isArray(req.body?.selection) ? req.body.selection : [];
-  const labels = selection
-    .map((item) => (item && typeof item.label === "string" ? item.label : "unnamed"))
-    .join(", ");
-
-  res.json({
-    response: `Analysis of ${selection.length} entities (${labels}): These entities are part of the system architecture and interact through defined edges. The selected components handle core functionality.`,
+export function registerDiagramRoutes(router: express.Express, load: ReturnType<typeof diagramSource>) {
+  router.get("/api/diagram", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      res.json(await load());
+    } catch (error) {
+      const bound = error instanceof DiagramSourceError && error.bound;
+      res.status(bound ? 503 : 404).json({
+        state: "unavailable",
+        error: bound ? "The bound diagram graph is unavailable." : "The diagram export is unavailable.",
+      });
+    }
   });
-});
 
-app.post("/api/panel-prompt", async (req, res) => {
+  router.post("/api/prompt", async (req, res) => {
+    try {
+      res.json(graphAnswer(await load(), req.body));
+    } catch {
+      res.json({ state: "unavailable", response: "Graph evidence is unavailable for this question." });
+    }
+  });
+}
+
+registerDiagramRoutes(app, diagramSource(process.env, DIAGRAM_JSON_PATH));
+
+type PanelPromptProvider = { origin: PanelPromptOrigin; run: typeof spawnAgents };
+
+export function panelPromptHandler(provider: PanelPromptProvider): express.RequestHandler {
+  return (req, res) => handlePanelPrompt(provider, req, res);
+}
+
+async function handlePanelPrompt(provider: PanelPromptProvider, req: express.Request, res: express.Response) {
   const requestId = randomUUID();
   const ref = requestId.slice(0, 8);
   const askModel = process.env.PANEL_PROMPT_ASK_MODEL || "claude-haiku";
@@ -825,7 +838,7 @@ app.post("/api/panel-prompt", async (req, res) => {
     );
   }
 
-  const spawnResult = await spawnAgents(
+  const spawnResult = await provider.run(
     model,
     prompt,
     panelRequest.mode === "edit" ? editTimeoutMs : askTimeoutMs,
@@ -875,6 +888,7 @@ app.post("/api/panel-prompt", async (req, res) => {
     return res.json({
       kind: "answer",
       response: spawnResult.stdout.trim(),
+      origin: provider.origin,
     } satisfies PanelPromptResponse);
   }
 
@@ -896,6 +910,7 @@ app.post("/api/panel-prompt", async (req, res) => {
     return res.json({
       kind: "answer",
       response: `Panel prompt returned an unstructured edit suggestion instead of parseable edits.\n\n${trimForDisplay(spawnResult.stdout)}\n\n[ref: ${ref}]`,
+      origin: provider.origin,
     } satisfies PanelPromptResponse);
   }
 
@@ -951,6 +966,7 @@ app.post("/api/panel-prompt", async (req, res) => {
     return res.json({
       kind: "answer",
       response: `${rawResponse}\n\nNo valid edits matched the selected focused block(s). [ref: ${ref}]`,
+      origin: provider.origin,
     } satisfies PanelPromptResponse);
   }
 
@@ -969,9 +985,12 @@ app.post("/api/panel-prompt", async (req, res) => {
   return res.json({
     kind: "code-edit",
     response: rawResponse,
+    origin: provider.origin,
     edits: validatedEdits,
   } satisfies PanelPromptResponse);
-});
+}
+
+app.post("/api/panel-prompt", panelPromptHandler({ origin: "model", run: spawnAgents }));
 
 // Serve static site pages
 const SITE_DIR = join(PROJECT_ROOT, "..", "agent-implementation-skill", "execution-philosophy", "diagrams", "site");
@@ -981,12 +1000,13 @@ app.use("/site", express.static(SITE_DIR));
 
 const PORT = parseInt(process.env.WATCHER_PORT || "3001", 10);
 
-await loadConfig();
-
-app.listen(PORT, () => {
-  console.log(`Watcher server on http://localhost:${PORT}`);
-  console.log(`  SSE endpoint: http://localhost:${PORT}/api/events`);
-  console.log(`  Activity pages: http://localhost:${PORT}/api/activity`);
-  console.log(`  Watch API: http://localhost:${PORT}/api/watch`);
-  console.log(`  Active watches: ${watches.size}`);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await loadConfig();
+  app.listen(PORT, () => {
+    console.log(`Watcher server on http://localhost:${PORT}`);
+    console.log(`  SSE endpoint: http://localhost:${PORT}/api/events`);
+    console.log(`  Activity pages: http://localhost:${PORT}/api/activity`);
+    console.log(`  Watch API: http://localhost:${PORT}/api/watch`);
+    console.log(`  Active watches: ${watches.size}`);
+  });
+}
