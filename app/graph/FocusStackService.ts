@@ -1,5 +1,8 @@
 import { createSignal, type Accessor } from "solid-js";
 
+import type { AnchorStatus, Modality, Rung } from "../lib/artifact-zoom/rungs";
+import { cloneCameraState, type CameraState } from "../lib/artifact-zoom/zoomTrail";
+
 export type FocusFrame = {
   scenarioId: string;
   title: string;
@@ -8,16 +11,42 @@ export type FocusFrame = {
   resumeBeatIndex: number;
   entryNodeId: string;
   exitNodeId?: string;
+  rung?: Rung;
+  modality?: Modality;
+  cut?: string;
+  status?: AnchorStatus;
+  camera?: CameraState;
+  elementId?: string | null;
+  binding?: string | null;
 };
 
-const MAX_DEPTH = 8;
+export type FocusBreadcrumb = {
+  scenarioId: string;
+  title: string;
+  rung: Rung;
+  modality: Modality;
+  cut: string | null;
+  status: AnchorStatus;
+  camera: CameraState | null;
+  elementId: string | null;
+  binding: string | null;
+};
+
+export const MAX_DEPTH = 8;
+
+function cloneFrame(frame: FocusFrame): FocusFrame {
+  return {
+    ...frame,
+    camera: frame.camera ? cloneCameraState(frame.camera) : undefined,
+  };
+}
 
 export function createFocusStackService() {
   const [stack, setStack] = createSignal<FocusFrame[]>([]);
 
   function current(): FocusFrame | null {
     const s = stack();
-    return s.length > 0 ? s[s.length - 1] : null;
+    return s.length > 0 ? cloneFrame(s[s.length - 1]) : null;
   }
 
   function depth(): number {
@@ -26,26 +55,44 @@ export function createFocusStackService() {
 
   function pushChild(frame: FocusFrame): boolean {
     if (depth() >= MAX_DEPTH) return false;
-    setStack((prev) => [...prev, frame]);
+    setStack((prev) => [...prev, cloneFrame(frame)]);
     return true;
   }
 
   function pop(): FocusFrame | null {
     const s = stack();
     if (s.length === 0) return null;
-    const popped = s[s.length - 1];
+    const popped = cloneFrame(s[s.length - 1]);
     setStack((prev) => prev.slice(0, -1));
     return popped;
+  }
+
+  function jumpTo(index: number): FocusFrame | null {
+    const s = stack();
+    if (index < 0 || index >= s.length) return null;
+    const target = cloneFrame(s[index]);
+    setStack((prev) => prev.slice(0, index + 1));
+    return target;
   }
 
   function clear() {
     setStack([]);
   }
 
-  const breadcrumbs: Accessor<Array<{ scenarioId: string; title: string }>> = () =>
-    stack().map((frame) => ({ scenarioId: frame.scenarioId, title: frame.title }));
+  const breadcrumbs: Accessor<FocusBreadcrumb[]> = () =>
+    stack().map((frame) => ({
+      scenarioId: frame.scenarioId,
+      title: frame.title,
+      rung: frame.rung ?? "Z1",
+      modality: frame.modality ?? "code",
+      cut: frame.cut ?? null,
+      status: frame.status ?? "exact",
+      camera: frame.camera ? cloneCameraState(frame.camera) : null,
+      elementId: frame.elementId ?? frame.entryNodeId ?? null,
+      binding: frame.binding ?? null,
+    }));
 
-  return { stack, current, depth, pushChild, pop, clear, breadcrumbs };
+  return { stack, current, depth, pushChild, pop, jumpTo, clear, breadcrumbs };
 }
 
 export type FocusStackServiceType = ReturnType<typeof createFocusStackService>;

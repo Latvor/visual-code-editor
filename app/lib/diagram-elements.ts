@@ -54,6 +54,12 @@ export type DiagramCodeBlock = {
   language?: string;
   symbol?: string;
   content?: string;
+  /** Content-addressed cut identifier for artifact-zoom anchoring. */
+  cut?: string;
+  /** Structural AST path within the symbol for Z4 atomic-unit identity. */
+  astPath?: string;
+  /** SHA-256 digest of the bound region content. */
+  contentSha256?: string;
 };
 
 export type DiagramCodeIndex = {

@@ -60,16 +60,37 @@ import type { CodeCanvasModel } from "./model";
 import type { NeighborhoodInput, NeighborhoodRecord, NeighborhoodRelation, NeighborhoodState } from "./neighborhoods";
 import { countVerification, verificationOf, verificationWords } from "./verification";
 
+import {
+  RUNGS,
+  RUNG_BUDGETS,
+  RUNG_WORDS,
+  Z3_ENTRY_RATIO,
+  Z3_EXIT_RATIO,
+  rungFromZoomLevel,
+  rungOf,
+  stepRung,
+  type Rung,
+} from "../artifact-zoom/rungs";
+
 // The editor reaches the host's guide only through this module.
 export {
   DRILL_MIN_RATIO,
   GUIDE_MAX_RATIO,
+  RUNGS,
+  RUNG_BUDGETS,
+  RUNG_WORDS,
+  Z3_ENTRY_RATIO,
+  Z3_EXIT_RATIO,
   readQuestion,
+  rungFromZoomLevel,
+  rungOf,
+  stepRung,
   zoomLevelOf,
   type CanvasGuide,
   type GuideDrill,
   type GuideKind,
   type GuideWorkspace,
+  type Rung,
   type ZoomLevel,
 };
 

@@ -3,7 +3,13 @@ import "d3-transition";
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
 import { createEffect, createMemo, createSignal, onCleanup, onMount, type ParentComponent } from "solid-js";
 
-import type { GraphDefinition, GraphNode } from "./layout/types";
+import {
+  frameLocatorInViewport,
+  interpolatePortalRect,
+  portalMorphDurationMs,
+  type ScreenBox,
+} from "../lib/artifact-zoom/rungs";
+import type { GraphDefinition, GraphEdge, GraphNode } from "./layout/types";
 
 /** What covers the viewport's edges (a lens, an answer card, the intent bar), in px. */
 export type ViewportCover = { left?: number; right?: number; top?: number; bottom?: number };
@@ -15,14 +21,42 @@ export type ViewportCover = { left?: number; right?: number; top?: number; botto
  */
 export type FrameOptions = { minK?: number; maxK?: number; padding?: number; cover?: ViewportCover };
 
+export type PortalOptions = {
+  readonly reducedMotion?: boolean;
+  readonly locator?: ScreenBox;
+  readonly onFrame?: (rect: ScreenBox, t: number) => void;
+  readonly onComplete?: (rect: ScreenBox) => void;
+};
+
+export type PortalMorphHandle = {
+  readonly elementId: string;
+  readonly originRect: ScreenBox;
+  readonly targetRect: ScreenBox;
+  readonly durationMs: number;
+  readonly reducedMotion: boolean;
+  readonly locatorFrame: ScreenBox | null;
+  readonly rectAt: (t: number) => ScreenBox;
+  readonly cancel: () => void;
+};
+
+export type RestoreCameraOptions = {
+  readonly durationMs?: number;
+  readonly onComplete?: () => void;
+};
+
 export type ViewportHandle = {
   zoomToNodes: (nodeIds: string[], animate?: boolean) => void;
   /** Frame nodes within zoom bounds; returns false when none of them is drawn. */
   frameNodes: (nodeIds: readonly string[], options?: FrameOptions, animate?: boolean) => boolean;
   /** Whether every one of the nodes is in the viewport's free part now, `inset` px clear of its edges. */
   nodesInView: (nodeIds: readonly string[], inset?: number, cover?: ViewportCover) => boolean;
+  /** Compute the viewport-space CSS bounding box of a node or edge for portal morph origin. */
+  screenBoxOf: (elementId: string) => ScreenBox | null;
+  /** Start a 480 ms (200 ms reduced-motion) portal morph from `screenBoxOf(elementId)` into `viewerRect`. */
+  portal: (elementId: string, viewerRect: ScreenBox, options?: PortalOptions) => PortalMorphHandle | null;
   saveCameraState: () => ZoomTransform;
-  restoreCameraState: (state: ZoomTransform, animate?: boolean) => void;
+  /** Restore a stored camera transform, assigning the exact stored value verbatim at transition end. */
+  restoreCameraState: (state: ZoomTransform, animate?: boolean, options?: RestoreCameraOptions) => void;
   lockCamera: () => void;
   unlockCamera: () => void;
   currentTransform: () => ZoomTransform;
@@ -62,6 +96,86 @@ function getNodeBounds(nodes: GraphNode[]) {
   return { minX, minY, maxX, maxY };
 }
 
+function getEdgeSceneBounds(edge: GraphEdge, nodeById: ReadonlyMap<string, GraphNode>) {
+  const points: Array<{ x: number; y: number }> = [];
+  const src = nodeById.get(edge.source);
+  const dst = nodeById.get(edge.target);
+  if (src?.position) points.push(src.position);
+  if (edge.bendPoints?.length) points.push(...edge.bendPoints);
+  if (dst?.position) points.push(dst.position);
+  if (points.length === 0) return null;
+
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const pt of points) {
+    minX = Math.min(minX, pt.x);
+    minY = Math.min(minY, pt.y);
+    maxX = Math.max(maxX, pt.x);
+    maxY = Math.max(maxY, pt.y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+/** Pure helper computing a node or edge's viewport CSS bounding box under `t`. */
+export function computeElementScreenBox(
+  graph: Pick<GraphDefinition, "nodes" | "edges">,
+  elementId: string,
+  t: Pick<ZoomTransform, "apply">,
+): ScreenBox | null {
+  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const node = nodeById.get(elementId);
+  if (node) {
+    const box = getNodeBounds([node]);
+    const [left, top] = t.apply([box.minX, box.minY]);
+    const [right, bottom] = t.apply([box.maxX, box.maxY]);
+    return {
+      x: left,
+      y: top,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+    };
+  }
+  const edge = graph.edges.find((e) => e.id === elementId);
+  if (!edge) return null;
+  const edgeBox = getEdgeSceneBounds(edge, nodeById);
+  if (!edgeBox) return null;
+  const [left, top] = t.apply([edgeBox.minX, edgeBox.minY]);
+  const [right, bottom] = t.apply([edgeBox.maxX, edgeBox.maxY]);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
+
+/** Pure helper creating a deterministic 480 ms (200 ms reduced-motion) portal morph plan. */
+export function createPortalMorphPlan(
+  elementId: string,
+  originRect: ScreenBox,
+  viewerRect: ScreenBox,
+  options: Pick<PortalOptions, "reducedMotion" | "locator"> = {},
+): Omit<PortalMorphHandle, "cancel"> {
+  const reducedMotion = Boolean(options.reducedMotion);
+  const durationMs = portalMorphDurationMs(reducedMotion);
+  const origin: ScreenBox = { ...originRect };
+  const target: ScreenBox = { ...viewerRect };
+  const locatorFrame = options.locator
+    ? frameLocatorInViewport(options.locator, target)
+    : null;
+  return {
+    elementId,
+    originRect: origin,
+    targetRect: target,
+    durationMs,
+    reducedMotion,
+    locatorFrame,
+    rectAt: (t: number) => interpolatePortalRect(origin, target, t),
+  };
+}
+
 function computeTransformForBounds(
   viewportWidth: number,
   viewportHeight: number,
@@ -75,7 +189,7 @@ function computeTransformForBounds(
     (viewportWidth - padding * 2) / graphWidth,
     (viewportHeight - padding * 2) / graphHeight,
   );
-  const scale = Math.max(0.1, Math.min(4, Math.max(minK, Math.min(maxK, fit))));
+  const scale = Math.max(0.1, Math.min(12, Math.max(minK, Math.min(maxK, fit))));
 
   const translateX = viewportWidth / 2 - (bounds.minX + graphWidth / 2) * scale;
   const translateY = viewportHeight / 2 - (bounds.minY + graphHeight / 2) * scale;
@@ -90,6 +204,7 @@ export const GraphViewport: ParentComponent<GraphViewportProps> = (props) => {
   let viewportEl: HTMLDivElement | undefined;
   let zoomBehavior: ZoomBehavior<HTMLDivElement, unknown> | undefined;
   let resizeObserver: ResizeObserver | undefined;
+  let activePortalRaf: number | undefined;
 
   const nodeById = createMemo(() => new Map(props.graph.nodes.map((n) => [n.id, n])));
   const bounds = createMemo(() => getNodeBounds(props.graph.nodes));
@@ -101,13 +216,37 @@ export const GraphViewport: ParentComponent<GraphViewportProps> = (props) => {
     };
   });
 
-  const applyTransform = (t: ZoomTransform, animate = false) => {
+  const cancelActivePortal = () => {
+    if (activePortalRaf !== undefined) {
+      window.cancelAnimationFrame(activePortalRaf);
+      activePortalRaf = undefined;
+    }
+  };
+
+  const applyTransform = (
+    t: ZoomTransform,
+    animate = false,
+    options?: { durationMs?: number; verbatimEnd?: boolean; onComplete?: () => void },
+  ) => {
     if (!viewportEl || !zoomBehavior) return;
     const sel = select(viewportEl);
     if (animate) {
-      sel.transition().duration(600).call(zoomBehavior.transform, t);
+      const duration = options?.durationMs ?? 600;
+      sel
+        .transition()
+        .duration(duration)
+        .call(zoomBehavior.transform, t)
+        .on("end", () => {
+          if (options?.verbatimEnd && viewportEl && zoomBehavior) {
+            select(viewportEl).call(zoomBehavior.transform, t);
+            setTransform(t);
+          }
+          options?.onComplete?.();
+        });
     } else {
       sel.call(zoomBehavior.transform, t);
+      if (options?.verbatimEnd) setTransform(t);
+      options?.onComplete?.();
     }
   };
 
@@ -170,12 +309,67 @@ export const GraphViewport: ParentComponent<GraphViewportProps> = (props) => {
       );
     },
 
-    saveCameraState() {
-      return transform();
+    screenBoxOf(elementId) {
+      return computeElementScreenBox(props.graph, elementId, transform());
     },
 
-    restoreCameraState(state, animate = true) {
-      applyTransform(state, animate);
+    portal(elementId, viewerRect, options = {}) {
+      const originRect = computeElementScreenBox(props.graph, elementId, transform());
+      if (!originRect) return null;
+      cancelActivePortal();
+      const reducedMotion =
+        options.reducedMotion ??
+        (typeof window !== "undefined" &&
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const plan = createPortalMorphPlan(elementId, originRect, viewerRect, {
+        reducedMotion,
+        locator: options.locator,
+      });
+
+      let cancelled = false;
+      const cancel = () => {
+        cancelled = true;
+        cancelActivePortal();
+      };
+
+      if (options.onFrame || options.onComplete) {
+        const start = typeof performance !== "undefined" ? performance.now() : Date.now();
+        options.onFrame?.(plan.rectAt(0), 0);
+        const tick = (now: number) => {
+          if (cancelled) return;
+          const t = plan.durationMs > 0 ? Math.min(1, (now - start) / plan.durationMs) : 1;
+          const rect = plan.rectAt(t);
+          options.onFrame?.(rect, t);
+          if (t < 1) {
+            activePortalRaf = window.requestAnimationFrame(tick);
+          } else {
+            activePortalRaf = undefined;
+            options.onComplete?.(plan.targetRect);
+          }
+        };
+        if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+          activePortalRaf = window.requestAnimationFrame(tick);
+        } else {
+          options.onFrame?.(plan.rectAt(1), 1);
+          options.onComplete?.(plan.targetRect);
+        }
+      }
+
+      return { ...plan, cancel };
+    },
+
+    saveCameraState() {
+      const current = transform();
+      return zoomIdentity.translate(current.x, current.y).scale(current.k);
+    },
+
+    restoreCameraState(state, animate = true, options) {
+      applyTransform(state, animate, {
+        durationMs: options?.durationMs,
+        verbatimEnd: true,
+        onComplete: options?.onComplete,
+      });
     },
 
     currentTransform() {
@@ -209,7 +403,7 @@ export const GraphViewport: ParentComponent<GraphViewportProps> = (props) => {
     if (!viewportEl) return;
 
     zoomBehavior = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([0.1, 4])
+      .scaleExtent([0.1, 12])
       .on("zoom", (event: D3ZoomEvent<HTMLDivElement, unknown>) => {
         setTransform(event.transform);
         props.onZoomChange?.(event.transform.k);
@@ -239,6 +433,7 @@ export const GraphViewport: ParentComponent<GraphViewportProps> = (props) => {
   });
 
   onCleanup(() => {
+    cancelActivePortal();
     resizeObserver?.disconnect();
   });
 

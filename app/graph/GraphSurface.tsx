@@ -1,3 +1,4 @@
+import { zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 
 import type { DiagramEntityTestRecord, DiffStatusMap, DiagramElementDefinition, CombinedData } from "../lib/diagram-elements";
@@ -8,7 +9,13 @@ import {
   HighlightedEdgeLayer,
   TransportLayer,
 } from "./EdgeLayer";
-import { GraphViewport, type ViewportCover, type ViewportHandle } from "./GraphViewport";
+import {
+  GraphViewport,
+  type PortalMorphHandle,
+  type PortalOptions,
+  type ViewportCover,
+  type ViewportHandle,
+} from "./GraphViewport";
 import type { HealthOverlayBinding } from "./health-overlay";
 import { ShadowboxModal } from "./ShadowboxModal";
 import { createSurfaceServices } from "./surface-services";
@@ -26,10 +33,19 @@ import {
   guideMaxZoom,
   isBroad,
   markedNodes,
+  rungOf,
   zoomLevelOf,
   type PlacedGuide,
+  type Rung,
   type ZoomLevel,
 } from "../lib/code-canvas/islands";
+import type { ScreenBox } from "../lib/artifact-zoom/rungs";
+import {
+  createZoomTrail,
+  encodeZoomTrailWireV2,
+  type CanvasCamera,
+  type ZoomTrailFrame,
+} from "../lib/artifact-zoom/zoomTrail";
 import { elementsToGraph, resolveGraphDirection } from "./layout/adapter";
 import { computeElkLayout } from "./layout/elk-layout";
 import type { GraphDefinition, GraphNode } from "./layout/types";
@@ -59,15 +75,46 @@ type GraphSurfaceProps = {
   cover?: () => ViewportCover;
 };
 
-/** The camera's semantic scale, and the one press up close and the one press back. */
+/** The camera's semantic scale, Zoom Ladder rung, and camera-carrying ZoomTrail navigation. */
 export type CanvasScaleApi = {
   level: () => ZoomLevel;
-  /** True while a drill-down holds the big-picture camera to come back to. */
+  /** Current Zoom Ladder rung Z0-Z4 alongside ZoomLevel L0-L3. */
+  rung: () => Rung;
+  /** True while the ZoomTrail holds at least one dive frame below the Z0 root. */
   drilled: () => boolean;
-  /** Frame nodes up close (L2 or L3), keeping the big picture to come back to. */
-  drill: (nodeIds: readonly string[]) => boolean;
+  /** Current ZoomTrail dive depth (0..8). */
+  depth: () => number;
+  /** Whether Alt+Right forward history is available. */
+  canForward: () => boolean;
+  /** Frame nodes up close (L2 or L3), pushing a store-by-value crumb onto ZoomTrail (cap 8). */
+  drill: (nodeIds: readonly string[], label?: string) => boolean;
+  /** Climb one rung (Esc / Alt+Left), restoring the prior crumb's camera verbatim. */
   back: () => void;
+  /** Return to the Z0 root camera stored at dive entry verbatim (Home). */
+  home: () => void;
+  /** Re-dive one popped frame from forward history (Alt+Right). */
+  forward: () => boolean;
+  /** Jump directly to crumb `index` without replaying intermediate rungs. */
+  jumpToCrumb: (index: number) => boolean;
+  /** Compute viewport CSS bounding box of a node or edge for portal morph origin. */
+  screenBoxOf: (elementId: string) => ScreenBox | null;
+  /** Trigger the 480 ms (200 ms reduced-motion) portal morph into `viewerRect`. */
+  portal: (elementId: string, viewerRect: ScreenBox, options?: PortalOptions) => PortalMorphHandle | null;
+  /** Snapshot of stored ZoomTrail/v1 frames (cloned store-by-value). */
+  trailFrames: () => readonly ZoomTrailFrame[];
+  /** Deterministic SHA-256 digest of stored camera states (G10). */
+  cameraDigest: () => string;
+  /** Encode the active ZoomTrail into a `#zt2=` wire v2 deep link (G11). */
+  encodeDeepLink: () => Promise<string>;
 };
+
+function transformToCanvasCamera(t: ZoomTransform): CanvasCamera {
+  return { kind: "canvas", x: t.x, y: t.y, k: t.k };
+}
+
+function canvasCameraToTransform(camera: CanvasCamera): ZoomTransform {
+  return zoomIdentity.translate(camera.x, camera.y).scale(camera.k);
+}
 
 const noMarks: ReadonlySet<string> = new Set();
 
@@ -192,14 +239,23 @@ export function GraphSurface(props: GraphSurfaceProps) {
   const [zoomLevel, setZoomLevel] = createSignal(1);
   const [fitVersion, setFitVersion] = createSignal(0);
   const [fitScale, setFitScale] = createSignal(1);
-  const [bigPicture, setBigPicture] = createSignal<import("d3-zoom").ZoomTransform | null>(null);
+  const zoomTrail = createZoomTrail();
+  const [trailVersion, setTrailVersion] = createSignal(0);
+  const [explicitRung, setExplicitRung] = createSignal<Rung | null>(null);
+
+  const syncTrail = () => setTrailVersion((version) => version + 1);
+  const clearTrail = () => {
+    zoomTrail.clear();
+    setExplicitRung(null);
+    syncTrail();
+  };
 
   const activeGraph = createMemo(() => displayedGraph());
   const { interaction, transition, presentation, transport, modalTransport, playback } =
     createSurfaceServices(activeGraph, () => EMPTY_GRAPH, () => props.scenarioData);
 
   let viewportHandle: ViewportHandle | undefined;
-  let savedCameraState: import("d3-zoom").ZoomTransform | undefined;
+  let savedCameraState: ZoomTransform | undefined;
 
   let transitionTimer: number | undefined;
   let enterAnimationFrame: number | undefined;
@@ -217,7 +273,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
   };
 
   const replaceDisplayedGraph = (nextGraph: GraphDefinition) => {
-    setBigPicture(null);
+    clearTrail();
     setDisplayedGraph(nextGraph);
     presentation.replaceGraph(nextGraph.nodes);
     setFitVersion((version) => version + 1);
@@ -406,8 +462,16 @@ export function GraphSurface(props: GraphSurfaceProps) {
     }
   });
 
-  // ---- Semantic scale: L0 and L1 are the big picture (islands), L2 and L3 up close.
+  // ---- Semantic scale (L0-L3) and separate Zoom Ladder rung (Z0-Z4, Z3 entry 4.8 / exit 4.08).
   const level = createMemo(() => zoomLevelOf(zoomLevel(), fitScale()));
+  const hasFocusedElement = createMemo(
+    () => interaction.selectedNodeIds().size > 0 || interaction.hoveredNodeId() !== null,
+  );
+  const rung = createMemo<Rung>((prev) => {
+    const pinned = explicitRung();
+    if (pinned === "Z4") return "Z4";
+    return rungOf(zoomLevel(), fitScale(), pinned ?? prev ?? "Z0", hasFocusedElement());
+  });
   const codeMarked = createMemo<ReadonlySet<string>>(() => {
     const code = props.code;
     if (!code) return noMarks;
@@ -451,7 +515,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
     }
     if (guide.key === framedKey || !viewportHandle || graph.nodes.length === 0) return;
     framedKey = guide.key;
-    setBigPicture(null);
+    clearTrail();
     const ids = [...guide.roles.keys()].filter((id) => graph.nodes.some((node) => node.id === id));
     if (ids.length === 0) return;
     const cover = props.cover?.();
@@ -459,12 +523,45 @@ export function GraphSurface(props: GraphSurfaceProps) {
     viewportHandle.frameNodes(ids, { maxK: guideMaxZoom(fitScale()), padding: 60, cover });
   });
 
+  const restoreFrameCamera = (frame: ZoomTrailFrame, durationMs: number) => {
+    if (!viewportHandle) return;
+    if (frame.camera.kind === "canvas") {
+      viewportHandle.restoreCameraState(canvasCameraToTransform(frame.camera), true, { durationMs });
+    }
+    setExplicitRung(frame.rung === "Z3" || frame.rung === "Z4" ? frame.rung : null);
+  };
+
   const canvasScale: CanvasScaleApi = {
     level,
-    drilled: () => bigPicture() !== null,
-    drill(nodeIds) {
+    rung,
+    drilled: () => {
+      trailVersion();
+      return zoomTrail.depth() > 0;
+    },
+    depth: () => {
+      trailVersion();
+      return zoomTrail.depth();
+    },
+    canForward: () => {
+      trailVersion();
+      return zoomTrail.canForward();
+    },
+    drill(nodeIds, label) {
       if (!viewportHandle) return false;
-      const saved = bigPicture() ?? viewportHandle.saveCameraState();
+      const before = viewportHandle.saveCameraState();
+      if (zoomTrail.size() === 0) {
+        zoomTrail.resetRoot({
+          rung: "Z0",
+          label: activeGraph().id || "Canvas",
+          modality: "code",
+          figureId: activeGraph().id || "canvas",
+          elementId: null,
+          binding: null,
+          cut: "",
+          status: "exact",
+          camera: transformToCanvasCamera(before),
+        });
+      }
       const framed = viewportHandle.frameNodes(nodeIds, {
         minK: drillMinZoom(fitScale()),
         // A round up close: the hold-up with its neighbours, not one card filling the screen.
@@ -472,14 +569,109 @@ export function GraphSurface(props: GraphSurfaceProps) {
         padding: 40,
         cover: props.cover?.(),
       });
-      if (framed) setBigPicture(() => saved);
-      return framed;
+      if (!framed) return false;
+      const primaryId = nodeIds[0] ?? null;
+      const primaryNode = primaryId
+        ? activeGraph().nodes.find((node) => node.id === primaryId)
+        : undefined;
+      const after = viewportHandle.saveCameraState();
+      const pushed = zoomTrail.dive({
+        rung: rungOf(after.k, fitScale(), "Z1", primaryId !== null),
+        label: label ?? primaryNode?.label ?? primaryId ?? "Focus",
+        modality: "code",
+        figureId: activeGraph().id || "canvas",
+        elementId: primaryId,
+        binding: primaryId,
+        cut: "",
+        status: "exact",
+        camera: transformToCanvasCamera(after),
+      });
+      if (!pushed) {
+        viewportHandle.restoreCameraState(before, false);
+        return false;
+      }
+      syncTrail();
+      return true;
     },
     back() {
-      const saved = bigPicture();
-      if (!saved || !viewportHandle) return;
-      viewportHandle.restoreCameraState(saved);
-      setBigPicture(null);
+      const result = zoomTrail.climb(transition.prefersReducedMotion());
+      if (!result) return;
+      restoreFrameCamera(result.frame, result.durationMs);
+      syncTrail();
+    },
+    home() {
+      const result = zoomTrail.home(transition.prefersReducedMotion());
+      if (!result) return;
+      restoreFrameCamera(result.frame, result.durationMs);
+      syncTrail();
+    },
+    forward() {
+      const result = zoomTrail.forward(transition.prefersReducedMotion());
+      if (!result) return false;
+      restoreFrameCamera(result.frame, result.durationMs);
+      syncTrail();
+      return true;
+    },
+    jumpToCrumb(index) {
+      const result = zoomTrail.jumpTo(index, transition.prefersReducedMotion());
+      if (!result) return false;
+      restoreFrameCamera(result.frame, result.durationMs);
+      syncTrail();
+      return true;
+    },
+    screenBoxOf(elementId) {
+      return viewportHandle ? viewportHandle.screenBoxOf(elementId) : null;
+    },
+    portal(elementId, viewerRect, options) {
+      if (!viewportHandle) return null;
+      const before = viewportHandle.saveCameraState();
+      if (zoomTrail.size() === 0) {
+        zoomTrail.resetRoot({
+          rung: "Z0",
+          label: activeGraph().id || "Canvas",
+          modality: "code",
+          figureId: activeGraph().id || "canvas",
+          elementId: null,
+          binding: null,
+          cut: "",
+          status: "exact",
+          camera: transformToCanvasCamera(before),
+        });
+      }
+      const handle = viewportHandle.portal(elementId, viewerRect, {
+        ...options,
+        reducedMotion: options?.reducedMotion ?? transition.prefersReducedMotion(),
+      });
+      if (!handle) return null;
+      const node = activeGraph().nodes.find((item) => item.id === elementId);
+      const pushed = zoomTrail.dive({
+        rung: "Z3",
+        label: node?.label ?? elementId,
+        modality: "code",
+        figureId: activeGraph().id || "canvas",
+        elementId,
+        binding: elementId,
+        cut: "",
+        status: "exact",
+        camera: transformToCanvasCamera(before),
+      });
+      if (pushed) {
+        setExplicitRung("Z3");
+        syncTrail();
+      }
+      return handle;
+    },
+    trailFrames: () => {
+      trailVersion();
+      return zoomTrail.snapshot();
+    },
+    cameraDigest: () => {
+      trailVersion();
+      return zoomTrail.cameraDigest();
+    },
+    encodeDeepLink: () => {
+      trailVersion();
+      return encodeZoomTrailWireV2(zoomTrail.snapshot());
     },
   };
   createEffect(() => props.onCanvasScale?.(canvasScale));
@@ -505,6 +697,7 @@ export function GraphSurface(props: GraphSurfaceProps) {
     <div
       class="graph-surface-root"
       data-zoom-level={level()}
+      data-rung={rung()}
       data-guide={props.guide && props.guide.key !== 0 ? "on" : undefined}
       style={{ position: "relative", width: "100%", height: "100%" }}
     >
