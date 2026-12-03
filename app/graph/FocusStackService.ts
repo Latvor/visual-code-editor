@@ -24,6 +24,7 @@ export type FocusBreadcrumb = {
   scenarioId: string;
   title: string;
   rung: Rung;
+  rungChip: Rung;
   modality: Modality;
   cut: string | null;
   status: AnchorStatus;
@@ -80,17 +81,21 @@ export function createFocusStackService() {
   }
 
   const breadcrumbs: Accessor<FocusBreadcrumb[]> = () =>
-    stack().map((frame) => ({
-      scenarioId: frame.scenarioId,
-      title: frame.title,
-      rung: frame.rung ?? "Z1",
-      modality: frame.modality ?? "code",
-      cut: frame.cut ?? null,
-      status: frame.status ?? "exact",
-      camera: frame.camera ? cloneCameraState(frame.camera) : null,
-      elementId: frame.elementId ?? frame.entryNodeId ?? null,
-      binding: frame.binding ?? null,
-    }));
+    stack().map((frame) => {
+      const rung: Rung = frame.rung ?? "Z1";
+      return {
+        scenarioId: frame.scenarioId,
+        title: frame.title,
+        rung,
+        rungChip: rung,
+        modality: frame.modality ?? "code",
+        cut: frame.cut ?? null,
+        status: frame.status ?? "exact",
+        camera: frame.camera ? cloneCameraState(frame.camera) : null,
+        elementId: frame.elementId ?? frame.entryNodeId ?? null,
+        binding: frame.binding ?? null,
+      };
+    });
 
   return { stack, current, depth, pushChild, pop, jumpTo, clear, breadcrumbs };
 }
