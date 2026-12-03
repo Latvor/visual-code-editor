@@ -500,7 +500,7 @@
   --guide-ring: #8b949e;
   box-shadow: 0 0 0 2px var(--guide-ring), 0 0 14px color-mix(in srgb, var(--guide-ring) 45%, transparent);
 }
-.graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #f85149; animation: guide-pulse 1.6s ease-in-out 3; }
+.graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #f85149; animation: guide-pulse 480ms ease-out 1; }
 .graph-node[data-guide-role="held"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #d29922; }
 .graph-node[data-guide-role="active"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #58a6ff; }
 .graph-node[data-guide-role="focus"] > .graph-node-inner > .graph-node-float > .graph-card { --guide-ring: #58a6ff; }
@@ -770,6 +770,133 @@ button.code-walk-gap { cursor: pointer; }
   .code-scorecard-meter-fill { background: CanvasText; }
 }
 
+/* ---------------------------------------------------------------- codebase toolkit shell */
+
+.toolkit-figure-frame {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--code-line);
+  border-radius: 12px;
+  background: var(--code-surface);
+  color: var(--code-ink);
+}
+
+.toolkit-figure-frame[data-motion-class="settle"] {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.toolkit-figure-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolkit-figure-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.toolkit-freshness-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--code-line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.toolkit-freshness-chip[data-verdict="current"] { border-color: var(--code-keep); color: var(--code-keep); }
+.toolkit-freshness-chip[data-verdict="reanchored"] { border-color: var(--code-accent); color: var(--code-accent); }
+.toolkit-freshness-chip[data-verdict="stale"] { border-color: var(--code-wait); color: var(--code-wait); }
+.toolkit-freshness-chip[data-verdict="broken"] { border-color: var(--code-wait); border-style: dashed; color: var(--code-wait); }
+.toolkit-freshness-chip[data-verdict="unknown"] { border-color: var(--code-muted); color: var(--code-muted); }
+
+.toolkit-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 24px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--code-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--code-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolkit-mark[data-unanchored="true"] {
+  border-style: dashed;
+  color: var(--code-muted);
+  cursor: default;
+}
+
+.toolkit-mark[data-callout-state="beat"] {
+  animation: toolkit-callout-beat 480ms ease-out 1;
+  transition: transform 220ms ease;
+}
+
+@keyframes toolkit-callout-beat {
+  50% { box-shadow: 0 0 0 3px var(--code-wait); }
+}
+
+.toolkit-edited-banner {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--code-wait);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--code-wait) 14%, transparent);
+  font-size: 0.78rem;
+}
+
+.toolkit-anchor-peek,
+.toolkit-source-zoom {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--code-line);
+  border-radius: 10px;
+  background: rgba(13, 17, 23, 0.96);
+}
+
+.toolkit-code-lines {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.76rem;
+  overflow-x: auto;
+}
+
+.toolkit-held-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px dashed var(--code-line);
+  border-radius: 999px;
+  color: var(--code-muted);
+  font-size: 0.72rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card { animation: none; }
+  .graph-node[data-guide-role="bottleneck"] > .graph-node-inner > .graph-node-float > .graph-card {
+    animation: none;
+    animation-duration: 0ms;
+  }
+  .toolkit-figure-frame[data-motion-class="settle"],
+  .toolkit-mark[data-callout-state="beat"] {
+    animation: none;
+    animation-duration: 0ms;
+    transition-duration: 0ms;
+  }
 }

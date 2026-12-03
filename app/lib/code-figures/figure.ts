@@ -68,6 +68,42 @@ export type FigureElement = {
   attributes: Record<string, AttributeValue>;
 };
 
+export const MOTION_CLASSES = ["settle", "callout-beat", "narrated-frame"] as const;
+export type MotionClass = (typeof MOTION_CLASSES)[number];
+
+/** Motion budgets enforced across every codebase toolkit view (gates A3, SH-G2). */
+export const MOTION_BUDGETS = {
+  settle: { maxMs: 220, iterations: 1 },
+  "callout-beat": { beatMs: 480, settleMs: 220, maxMs: 700, iterations: 1, concurrencyMax: 5 },
+  "narrated-frame": { frameMinMs: 1400, framePerFlowMs: 200, frameMaxMs: 2600, pausable: true },
+  reducedMotionMs: 0,
+} as const;
+
+export const STAGE_CAPTION_MAX_WORDS = 12;
+export const SCENE_HEADLINE_MAX_WORDS = 8;
+export const REGION_LABEL_MAX_WORDS = 4;
+
+/** Default motion class for each figure view. */
+export function defaultMotionClassForView(view: FigureView): MotionClass {
+  if (view === "algorithm-dataflow-walkthrough") return "narrated-frame";
+  if (view === "architectural-smell-lens") return "callout-beat";
+  return "settle";
+}
+
+/** Clamp a stage caption to at most `maxWords` whitespace words, appending U+2026 when truncated. */
+export function formatStageCaption(fullCaption: string, maxWords = STAGE_CAPTION_MAX_WORDS): string {
+  const words = fullCaption.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return words.join(" ");
+  return `${words.slice(0, maxWords).join(" ")}\u2026`;
+}
+
+/** Clamp a headline or region label to its word budget. */
+export function clampWords(raw: string, maxWords: number): string {
+  const words = raw.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return words.join(" ");
+  return `${words.slice(0, maxWords).join(" ")}\u2026`;
+}
+
 /** One beat of an animated figure: what it brings into focus and what lights with it. */
 export type FigureFrame = {
   index: number;
@@ -75,6 +111,10 @@ export type FigureFrame = {
   highlight: string[];
   caption: string;
   durationMs: number;
+  /** Motion class governing this frame's animation budget. */
+  motion?: MotionClass;
+  /** Full untruncated caption for SourceZoom header when `caption` is clamped for stage display. */
+  fullCaption?: string;
 };
 
 export type FigureEdition = { repository: string; commit: string; index: string };
@@ -193,7 +233,18 @@ function body(figure: Omit<ArtifactLinkedFigure, "digest">): Omit<ArtifactLinked
     subject: figure.subject,
     editions: [...figure.editions].sort((a, b) => byCodePoint(a.repository, b.repository) || byCodePoint(a.commit, b.commit)),
     elements: figure.elements.map(cleanElement).sort((a, b) => byCodePoint(a.id, b.id)),
-    frames: figure.frames.map((frame) => ({ ...frame, highlight: [...new Set(frame.highlight)].sort(byCodePoint) })),
+    frames: figure.frames.map((frame) => {
+      const normalized: FigureFrame = {
+        index: frame.index,
+        focus: frame.focus,
+        highlight: [...new Set(frame.highlight)].sort(byCodePoint),
+        caption: frame.caption,
+        durationMs: frame.durationMs,
+      };
+      if (frame.motion !== undefined) normalized.motion = frame.motion;
+      if (frame.fullCaption !== undefined) normalized.fullCaption = frame.fullCaption;
+      return normalized;
+    }),
     notes: [...new Set(figure.notes)].sort(byCodePoint),
   };
 }
@@ -303,17 +354,39 @@ function readElement(value: unknown, at: number): FigureElement {
   };
 }
 
+const FRAME_REQUIRED_KEYS = ["index", "focus", "highlight", "caption", "durationMs"] as const;
+const FRAME_OPTIONAL_KEYS = new Set(["motion", "fullCaption"]);
+
 function readFrame(value: unknown, at: number): FigureFrame {
-  const raw = closed(value, ["index", "focus", "highlight", "caption", "durationMs"], `frame ${at}`);
-  if (!Number.isInteger(raw.index) || !Number.isInteger(raw.durationMs) || (raw.durationMs as number) < 0) refuse(`frame ${at} has bad numbers`);
-  if (!Array.isArray(raw.highlight)) refuse(`frame ${at} highlight is not a list`);
-  return {
-    index: raw.index as number,
-    focus: text(raw.focus, `frame ${at} focus`),
-    highlight: (raw.highlight as unknown[]).map((id) => text(id, `frame ${at} highlight`)),
-    caption: text(raw.caption, `frame ${at} caption`),
-    durationMs: raw.durationMs as number,
+  if (!isRecord(value)) return refuse(`frame ${at} is not an object`);
+  const own = Object.keys(value);
+  for (const req of FRAME_REQUIRED_KEYS) {
+    if (!Object.hasOwn(value, req)) refuse(`frame ${at} has missing or unknown fields`);
+  }
+  for (const key of own) {
+    if (!FRAME_REQUIRED_KEYS.includes(key as (typeof FRAME_REQUIRED_KEYS)[number]) && !FRAME_OPTIONAL_KEYS.has(key)) {
+      refuse(`frame ${at} has missing or unknown fields`);
+    }
+  }
+  if (!Number.isInteger(value.index) || !Number.isInteger(value.durationMs) || (value.durationMs as number) < 0) {
+    refuse(`frame ${at} has bad numbers`);
+  }
+  if (!Array.isArray(value.highlight)) refuse(`frame ${at} highlight is not a list`);
+  const frame: FigureFrame = {
+    index: value.index as number,
+    focus: text(value.focus, `frame ${at} focus`),
+    highlight: (value.highlight as unknown[]).map((id) => text(id, `frame ${at} highlight`)),
+    caption: text(value.caption, `frame ${at} caption`),
+    durationMs: value.durationMs as number,
   };
+  if (Object.hasOwn(value, "motion") && value.motion !== undefined) {
+    if (!MOTION_CLASSES.includes(value.motion as MotionClass)) refuse(`frame ${at} motion is unknown`);
+    frame.motion = value.motion as MotionClass;
+  }
+  if (Object.hasOwn(value, "fullCaption") && value.fullCaption !== undefined) {
+    frame.fullCaption = text(value.fullCaption, `frame ${at} fullCaption`);
+  }
+  return frame;
 }
 
 /**

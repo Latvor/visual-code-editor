@@ -10,7 +10,17 @@
 // the flows into it, with a caption built from the step's own names.
 
 import { byCodePoint } from "../../code-canvas/canonical";
-import { anchorOf, editionOf, finalizeFigure, VIEW_TITLES, type ArtifactLinkedFigure, type FigureElement, type FigureFrame } from "../figure";
+import {
+  anchorOf,
+  editionOf,
+  finalizeFigure,
+  formatStageCaption,
+  STAGE_CAPTION_MAX_WORDS,
+  VIEW_TITLES,
+  type ArtifactLinkedFigure,
+  type FigureElement,
+  type FigureFrame,
+} from "../figure";
 import { entryKey, spanText, SYMBOL_KINDS, type IndexEntry, type IndexFile, type SymbolIndex } from "../symbol-index";
 
 export type WalkthroughInput = {
@@ -273,13 +283,18 @@ export function buildAlgorithmWalkthrough(input: WalkthroughInput): ArtifactLink
     const incoming = flows.filter((flow) => flow.to === entry.locator);
     const sources = incoming.map((flow) => `${flow.name} from step ${byLocator.get(flow.from)!.step!.ordinal}${flow.loopCarried ? " (last turn)" : ""}`);
     const reads = sources.length > 0 ? ` Reads ${list(sources)}.` : "";
-    return {
+    const fullCaption = `${entry.step!.ordinal === "entry" ? "Entry" : `Step ${entry.step!.ordinal}`}: ${caption(entry, params)}${reads}`;
+    const stageCaption = formatStageCaption(fullCaption, STAGE_CAPTION_MAX_WORDS);
+    const frame: FigureFrame = {
       index: position,
       focus: stepId(entry),
       highlight: [stepId(entry), ...incoming.map(flowId), ...incoming.map((flow) => stepId(byLocator.get(flow.from)!))],
-      caption: `${entry.step!.ordinal === "entry" ? "Entry" : `Step ${entry.step!.ordinal}`}: ${caption(entry, params)}${reads}`,
+      caption: stageCaption,
       durationMs: Math.min(FRAME_MS_MAX, FRAME_MS + FRAME_MS_PER_FLOW * incoming.length),
+      motion: "narrated-frame",
     };
+    if (stageCaption !== fullCaption) frame.fullCaption = fullCaption;
+    return frame;
   });
 
   const notes: string[] = [];
