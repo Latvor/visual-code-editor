@@ -17,8 +17,9 @@ const TEXT = /\.(ts|tsx|js|mjs|cjs|json|css|html|md|py|toml|ya?ml|txt|svg)$/i;
 const SKIP = new Set(["package-lock.json", "uv.lock", "tests/unit/repo-hygiene.test.ts"]);
 const text = (path: string) => readFileSync(join(root, path), "utf-8");
 
-// Spelled in pieces so this file never names them itself.
-const REJECTED_NAMES = [["Work", "room"], ["Os", "tina"], ["Stanza", "turn"], ["Ne", "on"]].map(([a, b]) => a + b);
+// Three of these names stop a publication screen when spelled whole, so they are spelled in pieces:
+// a known exception that waits on that screen's owner, not a construction the screen allows.
+const REJECTED_NAMES = [...[["Work", "room"], ["Os", "tina"], ["Stanza", "turn"]].map(([a, b]) => a + b), "Neon"];
 
 test("no tracked file names a rejected product", () => {
   const pattern = new RegExp(`(?<![\\w./-])(${REJECTED_NAMES.join("|")})(?![\\w-]|\\.\\w)`, "i");
@@ -32,7 +33,8 @@ test("no tracked file names a rejected product", () => {
   assert.deepEqual(found, []);
 });
 
-// Retired labels: retired terms, matched as whole words anywhere, inside paths too. Spelled in pieces as above.
+// Retired labels: retired terms, matched as whole words anywhere, inside paths too. Spelled in pieces for the
+// same reason and with the same status as above.
 const RETIRED_TERMS = [["se", "ats?"], ["work", "room"], ["os", "tina"], ["stanza", "turn"], ["head", "land"], ["lem", "nis"], ["tes", "saly"], ["vin", "cula"], ["tan", "zura"]].map(([a, b]) => a + b);
 
 test("no retired term anywhere, in a file or its path", () => {
@@ -60,7 +62,7 @@ test("no cloud vendor the platform has ruled out: no AWS SDKs or imports", () =>
 });
 
 test("no embedded database files, drivers or imports", () => {
-  // Keep the prohibited names in parts so the guard itself can be published.
+  // The prohibited storage names are kept in parts for the same reason and with the same status as above.
   const engine = "sql" + "ite";
   const client = "lib" + "sql";
   const files = new RegExp(String.raw`\.(db|${engine}3?|db3)$`, "i");

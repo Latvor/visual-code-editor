@@ -344,17 +344,17 @@
         },
         "witness_locations": [
           {
-            "unit": "metrics",
+            "unit": "figures",
             "role": "observation",
             "witness": {
-              "field": "/content/metrics",
+              "field": "/content/figures",
               "span": [
                 20,
                 38
               ]
             },
-            "excerpt": "Metrics: 412 keys.",
-            "discriminating_change": "metrics can be revised while the other units stay fixed"
+            "excerpt": "Figures: 412 keys.",
+            "discriminating_change": "figures can be revised while the other units stay fixed"
           },
           {
             "unit": "evidence",

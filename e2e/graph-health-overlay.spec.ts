@@ -4,8 +4,11 @@ import { fileURLToPath } from "url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gotoDiagram, setupMockApi } from "./helpers";
 
-// graph-health.json holds verbatim profiler `graph-health` output
-// (gh13-rules@1) over fixture entities, plus one entity -> record binding.
+// graph-health.json holds profiler `graph-health` output (gh13-rules@1) over
+// fixture entities, plus one entity -> record binding. It is as the profiler
+// wrote it except for one renamed section: the store-config report's section
+// the profiler called its metrics is `figures` here (unit, witness field,
+// excerpt and change note), so the fixture does not point at a repository path.
 // It is served only here so the shared fixture and the visual-regression
 // scenes keep their toolbar unchanged.
 const here = dirname(fileURLToPath(import.meta.url));
