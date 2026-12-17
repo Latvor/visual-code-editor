@@ -1,3 +1,13 @@
+Font files in this directory:
+  Inter-*.woff2          Copyright 2016 The Inter Project Authors
+  JetBrainsMono-*.woff2  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+Both families are licensed under the SIL Open Font License, Version 1.1, copied below and
+available at https://openfontlicense.org. The Inter notice is the copyright string embedded in the
+Inter font files.
+
+-----------------------------------------------------------
+
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
