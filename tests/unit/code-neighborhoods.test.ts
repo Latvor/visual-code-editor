@@ -368,7 +368,7 @@ test("the dated walk keeps its outcomes apart, and its unread route and unexerci
   // Overview, L0 (the workspace) and L1 (its domain island): both gaps are counted where they sit.
   for (const id of ["cluster-alpha", "system-a3"]) {
     const words = islandVerificationWords(islands, model, id);
-    assert.ok(words.includes("1 unread route"), id);
+    assert.match(words, /1 unread route/, id);
     assert.match(words, /1 unexercised/, id);
     assert.match(words, /unknown/, id);
   }

@@ -146,7 +146,7 @@ Each card component owns its own:
 - Icon rendering (inline SVG)
 - Border treatment (CSS)
 - Hover animation (CSS transitions/keyframes)
-- Click and interaction handlers
+- Click/interaction handlers
 - Semantic zoom adaptation (read zoom from viewport context)
 
 #### LayoutService
@@ -224,7 +224,7 @@ Feed it to `<GraphSurface graph={searchResult} />` and it renders. The CardRegis
 - Build `GraphSurface` component with viewport (d3-zoom)
 - Render nodes as DOM cards using CardRegistry
 - Use existing mermaid-computed positions initially
-- Wire click and hover to existing navigation
+- Wire click/hover to existing navigation
 - Mount alongside DiagramCanvas, toggle with a flag
 
 ### Phase 3: EdgeLayer
