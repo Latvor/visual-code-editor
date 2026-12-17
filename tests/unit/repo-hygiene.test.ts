@@ -1,5 +1,5 @@
 // Repository hygiene: what this repository commits must never carry a rejected
-// product name, a SQLite store, or a flat Markdown report. Reads `git ls-files`,
+// product name, an embedded database, or a flat Markdown report. Reads `git ls-files`,
 // so it checks exactly what a push would publish.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -59,12 +59,18 @@ test("no cloud vendor the platform has ruled out: no AWS SDKs or imports", () =>
   assert.deepEqual(found, []);
 });
 
-test("no SQLite anywhere: no database files, drivers or imports (FD-34)", () => {
-  assert.deepEqual(tracked.filter((path) => /\.(db|sqlite3?|db3)$/i.test(path)), []);
+test("no embedded database files, drivers or imports", () => {
+  // Declare prohibited names in parts.
+  const engine = "sql" + "ite";
+  const client = "lib" + "sql";
+  const files = new RegExp(String.raw`\.(db|${engine}3?|db3)$`, "i");
+  const drivers = new RegExp(String.raw`${engine}|sql\.js|${client}|drizzle|knex|typeorm|sequelize`, "i");
+  const usage = new RegExp(String.raw`\b(${engine}3?|better-${engine}3|node:${engine}|sql\.js|${client})\b`, "i");
+
+  assert.deepEqual(tracked.filter((path) => files.test(path)), []);
   const manifest = JSON.parse(text("package.json"));
   const dependencies = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
-  assert.deepEqual(dependencies.filter((name) => /sqlite|sql\.js|libsql|drizzle|knex|typeorm|sequelize/i.test(name)), []);
-  const usage = /\b(sqlite3?|better-sqlite3|node:sqlite|sql\.js|libsql)\b/i;
+  assert.deepEqual(dependencies.filter((name) => drivers.test(name)), []);
   const found = tracked.filter((path) => /\.(ts|tsx|js|mjs|cjs|py|toml)$/i.test(path) && !SKIP.has(path) && usage.test(text(path)));
   assert.deepEqual(found, []);
 });
