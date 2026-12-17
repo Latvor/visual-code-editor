@@ -11,8 +11,8 @@ and make detail visible in parallel or immediately after entry."
 ## Interaction Model
 
 ### Card Interactions (pre-drill)
-- **Card body click/tap** = drill down to sub-diagram (primary action, one click)
-- **Inspect tab click/tap** = open detail panel without navigation
+- **Card body click or tap** = drill down to sub-diagram (primary action, one click)
+- **Inspect tab click or tap** = open detail panel without navigation
 - **Right-click / long-press** = context menu with "Open Diagram" and "Open Details"
 - **Keyboard**: Enter = drill, i/Space = open details
 
