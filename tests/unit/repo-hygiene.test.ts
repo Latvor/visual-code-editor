@@ -60,7 +60,7 @@ test("no cloud vendor the platform has ruled out: no AWS SDKs or imports", () =>
 });
 
 test("no embedded database files, drivers or imports", () => {
-  // Declare prohibited names in parts.
+  // Keep the prohibited names in parts so the guard itself can be published.
   const engine = "sql" + "ite";
   const client = "lib" + "sql";
   const files = new RegExp(String.raw`\.(db|${engine}3?|db3)$`, "i");
