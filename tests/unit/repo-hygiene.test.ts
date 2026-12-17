@@ -32,10 +32,10 @@ test("no tracked file names a rejected product", () => {
   assert.deepEqual(found, []);
 });
 
-// LB5: retired terms, matched as whole words anywhere, inside paths too. Spelled in pieces as above.
+// Retired labels: retired terms, matched as whole words anywhere, inside paths too. Spelled in pieces as above.
 const RETIRED_TERMS = [["se", "ats?"], ["work", "room"], ["os", "tina"], ["stanza", "turn"], ["head", "land"], ["lem", "nis"], ["tes", "saly"], ["vin", "cula"], ["tan", "zura"]].map(([a, b]) => a + b);
 
-test("no retired term anywhere, in a file or its path (LB5)", () => {
+test("no retired term anywhere, in a file or its path", () => {
   const pattern = new RegExp(`\\b(${RETIRED_TERMS.join("|")})\\b`, "i");
   const found = tracked
     .filter((path) => !SKIP.has(path))

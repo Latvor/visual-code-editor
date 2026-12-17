@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const profileName = "semantic-profile.json";
 const profilePath = join(repository, profileName);
-const profiler = process.env.SEMANTIC_PROFILER ?? "semantic-profiler";
+const profiler = process.env.SEMANTIC_PROFILER ?? "profiler";
 
 test("the repository profile enforces its production function size budget", (t) => {
   const limit: number = JSON.parse(readFileSync(profilePath, "utf8")).budgets.max_prod_fn_loc;

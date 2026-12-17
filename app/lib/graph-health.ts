@@ -1,5 +1,5 @@
 // Client-side view of a `graph-health-classification/1` report, the output of
-// the semantic-profiler `gh13-rules` classifier. The editor only reads labels
+// the profiler's `gh13-rules` classifier. The editor only reads labels
 // the classifier already decided; fan-out and payload bytes arrive as
 // rank-only inspection data and are never turned back into a label here.
 

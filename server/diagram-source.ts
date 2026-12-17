@@ -9,7 +9,7 @@ export class DiagramSourceError extends Error {
   }
 }
 
-/** Bind an editioned diagram projection by its Membus namespace and record id. */
+/** Bind an editioned diagram projection by its store namespace and record id. */
 export function diagramSource(env: NodeJS.ProcessEnv, exportPath: string) {
   const { MEMBUS_URL: endpoint, DIAGRAM_GRAPH_NAMESPACE: namespace, DIAGRAM_GRAPH_RECORD: record } = env;
   const bound = [namespace, record].some((value) => value !== undefined);

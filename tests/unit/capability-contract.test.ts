@@ -1,7 +1,7 @@
 // Contract test: the editor reads capabilities exactly as Business does.
 //
-// tests/fixtures/capability-canvas-900a271.json was written by
-// business_domain.capability_canvas at managed-ai-domain-business 900a271:
+// tests/fixtures/capability-canvas.json was written by
+// business_domain.capability_canvas in the Business domain package:
 // canonical `latvor-canvas-object/1` descriptors for a Business initiative and
 // two Code assets sharing one capability, plus payloads that Business refuses,
 // each with Business's own reason. The editor must reproduce every derived
@@ -18,11 +18,10 @@ import { capabilityCanvasObject, decimalAbove, readCapability } from "../../app/
 import { readCapabilityView } from "../../app/lib/code-canvas/section";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const fixture = JSON.parse(readFileSync(join(here, "../fixtures/capability-canvas-900a271.json"), "utf-8"));
+const fixture = JSON.parse(readFileSync(join(here, "../fixtures/capability-canvas.json"), "utf-8"));
 
 test("the fixture comes from the pinned Business contract", () => {
-  assert.equal(fixture.source.repository, "managed-ai-domain-business");
-  assert.equal(fixture.source.commit, "900a2714b2791599217a320ae492f42903ed15e9");
+  assert.equal(fixture.source.module, "business_domain.capability_canvas");
   assert.equal(fixture.objects.length, 3);
   assert.ok(fixture.refused.length >= 10);
 });

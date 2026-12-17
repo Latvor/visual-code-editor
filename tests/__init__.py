@@ -1,1 +1,1 @@
-"""Test package for visual-code-editor."""
+"""Test package for the editor."""

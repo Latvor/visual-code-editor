@@ -1,6 +1,6 @@
 // Unit tests for the Code canvas at four scales and the intent bar's answers
-// on it. The answers come from the host's own `guideFor` (managed-ai-coordination
-// b2eb80c `canvasGuide.ts`, carried byte for byte), over the field graph the
+// on it. The answers come from the host's own `guideFor` (the
+// host's `canvasGuide.ts`, carried byte for byte), over the field graph the
 // editor reads from its diagram. Run with `npm run test:unit`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

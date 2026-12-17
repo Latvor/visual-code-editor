@@ -1,7 +1,5 @@
 {
   "source": {
-    "repository": "managed-ai-domain-business",
-    "commit": "900a2714b2791599217a320ae492f42903ed15e9",
     "module": "business_domain.capability_canvas"
   },
   "canonical": {

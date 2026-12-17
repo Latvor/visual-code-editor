@@ -1,9 +1,9 @@
 // Contract test: the live Code domain mounts into Latvor Atlas through the
-// host's own `DomainCanvasExtension` registry and canvas guide (managed-ai-coordination b2eb80c).
+// host's own `DomainCanvasExtension` registry and canvas guide (pinned by file digest).
 //
 // app/lib/domain-canvas/host holds the host's contract files byte for byte;
-// the first test proves it. Set LATVOR_HOST_REPO to a managed-ai-coordination
-// checkout to compare them with the commit itself as well.
+// the first test proves it. Set LATVOR_HOST_REPO to a checkout of the host and
+// LATVOR_HOST_COMMIT to the pinned revision to compare them with that revision as well.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -70,7 +70,7 @@ function atlasContext(recent: readonly string[] = []): DomainCanvasContext {
         node("d-adapters", "decision", "Adapter registry stays pluggable", { evidence: "src/connectors/adapter-registry.ts" }),
         node("chg-router-hashing", "artifact", "Router consistent hashing", { rung: "accepted" }),
         node("t-unrelated", "task", "Write the release note"),
-        node("wave:1", "wave", "Round 1", { goal: null }),
+        node("wave:1", "wave", "Wave 1", { goal: null }),
       ],
       edges: [{ from: "t-router", to: "g-replay", kind: "part_of" as const, label: "part of" }],
       waves: [],
@@ -84,16 +84,16 @@ function hostRegistryWith(extension: DomainCanvasExtension | null = null) {
   return createDomainCanvasRegistry(extension ? [extension] : []);
 }
 
-test("the vendored host contract is b2eb80c byte for byte", () => {
-  assert.equal(provenance.commit, "b2eb80c167eb7608a81f55a53732be62f7953a12");
+test("the vendored host contract matches its pinned file digests byte for byte", () => {
   for (const [file, digest] of Object.entries(provenance.files as Record<string, string>)) {
     const bytes = readFileSync(join(hostDir, file), "utf-8").replaceAll("\r\n", "\n");
     assert.equal(createHash("sha256").update(bytes, "utf8").digest("hex"), digest, file);
   }
   const repo = process.env.LATVOR_HOST_REPO;
-  if (!repo) return;
+  const commit = process.env.LATVOR_HOST_COMMIT;
+  if (!repo || !commit) return;
   // The host source directory is pinned by its tree object at that commit, so no directory name is spelled here.
-  const trees = execFileSync("git", ["-C", repo, "ls-tree", "-r", "-d", "--format=%(objectname)", provenance.commit], {
+  const trees = execFileSync("git", ["-C", repo, "ls-tree", "-r", "-d", "--format=%(objectname)", commit], {
     encoding: "utf-8",
     windowsHide: true,
   }).split(/\r?\n/);

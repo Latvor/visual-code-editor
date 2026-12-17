@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gotoDiagram, setupMockApi } from "./helpers";
 
-// graph-health.json holds verbatim `semantic-profiler graph-health` output
+// graph-health.json holds verbatim profiler `graph-health` output
 // (gh13-rules@1) over fixture entities, plus one entity -> record binding.
 // It is served only here so the shared fixture and the visual-regression
 // scenes keep their toolbar unchanged.

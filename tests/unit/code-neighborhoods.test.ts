@@ -167,7 +167,7 @@ test("at fixed file containment, one qualified relation changing splits an islan
   const pending = computeNeighborhoods(cuts[1]!.input, seeded);
   assert.deepEqual(pending.events, []);
   assert.deepEqual(members(pending.state), [SEMANTIC]);
-  assert.match(pending.state.neighborhoods[0]!.decision_reason, /Split pending: phi 0\.200 <= 0\.21 on 1 of 2 cuts/);
+  assert.match(pending.state.neighborhoods[0]!.choice_reason, /Split pending: phi 0\.200 <= 0\.21 on 1 of 2 cuts/);
 
   // A repeat delivery of the same cut is not a second cut.
   assert.equal(computeNeighborhoods(cuts[1]!.input, pending.state).state, pending.state);
@@ -203,7 +203,7 @@ test("at fixed file containment, one qualified relation changing splits an islan
   assert.equal(rejoined.id, original.id, "the rejoined island is the original island");
   assert.deepEqual(rejoined.lineage.map((entry) => entry.event), ["seeded", "split", "join"]);
   assert.deepEqual(rejoined.lineage[2]!.parents, [original.id, child!.id].sort());
-  assert.match(rejoined.decision_reason, /Joined: phi 0\.333 >= 0\.3 with 2 independent pairs/);
+  assert.match(rejoined.choice_reason, /Joined: phi 0\.333 >= 0\.3 with 2 independent pairs/);
   assert.ok(rejoined.member_refs.every((ref) => ref.endsWith("@c5")));
 });
 
@@ -368,7 +368,7 @@ test("the dated walk keeps its outcomes apart, and its unread route and unexerci
   // Overview, L0 (the workspace) and L1 (its domain island): both gaps are counted where they sit.
   for (const id of ["cluster-alpha", "system-a3"]) {
     const words = islandVerificationWords(islands, model, id);
-    assert.match(words, /1 unread route/, id);
+    assert.ok(words.includes("1 unread route"), id);
     assert.match(words, /1 unexercised/, id);
     assert.match(words, /unknown/, id);
   }

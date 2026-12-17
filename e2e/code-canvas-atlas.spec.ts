@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupMockApi } from "./helpers";
 
 // End-to-end tests for the live Code domain mounted through the Latvor Atlas
-// `DomainCanvasExtension` contract (managed-ai-coordination b2eb80c). The editor
+// `DomainCanvasExtension` contract (the host's pinned revision). The editor
 // hosts the extension the way Atlas does (one registry, `resolveDomainCanvas`)
 // and draws its marks on the diagram, so these tests read what a host draws:
 // far out (L0, L1) only islands carry a mark and up close (L2, L3) every file

@@ -7,7 +7,7 @@ import { setupMockApi } from "./helpers";
 
 // End-to-end tests for the Code canvas at four scales and the intent bar's
 // answers on it, read the way the Latvor Atlas canvas guide reads the work
-// (managed-ai-coordination b2eb80c `canvasGuide.ts`): L0 every workspace as an
+// (the host's `canvasGuide.ts`): L0 every workspace as an
 // island, L1 this workspace's domain islands, L2 and L3 the files up close. A
 // goal or hold-up question typed into the bar is answered on the map: the
 // bottleneck, what it holds up and the files changing now light up, the

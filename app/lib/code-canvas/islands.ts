@@ -1,5 +1,5 @@
 // The Code canvas at four scales, read the way the Latvor Atlas canvas guide
-// reads the work (managed-ai-coordination `canvasGuide.ts`, carried byte for
+// reads the work (the host's `canvasGuide.ts`, carried byte for
 // byte in `../domain-canvas/host`):
 //
 //   L0  every workspace, as broad islands
@@ -663,7 +663,7 @@ export function neighborhoodViews(
       title: entities.length > 1 ? `${first} +${entities.length - 1}` : first,
       entities,
       bridges: group.qualified_bridges.length,
-      reason: group.decision_reason,
+      reason: group.choice_reason,
     };
   });
 }

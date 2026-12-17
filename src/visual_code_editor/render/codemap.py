@@ -243,11 +243,11 @@ def render_codemap(site_or_workspace: dict | WorkspaceModel) -> str:
             edge.get("agentCalls", []),
             key=lambda item: (item.get("callerFile", ""), item.get("line", 0), item.get("taskType", "")),
         ):
-            task_type = agent_call.get("taskType", "")
-            if task_type:
+            job_type = agent_call.get("taskType", "")
+            if job_type:
                 lines.append(
                     f'    - {agent_call.get("callerFile", "")}:{agent_call.get("line", 0)} '
-                    f'agent_for({dsl_quote(task_type)})'
+                    f'agent_for({dsl_quote(job_type)})'
                 )
         lines.append("  anchors:")
         anchor_lines = {

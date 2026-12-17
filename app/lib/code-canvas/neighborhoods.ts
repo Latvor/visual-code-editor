@@ -95,7 +95,7 @@ export type Neighborhood = {
   boundary_weight: number;
   lineage: LineageEntry[];
   qualified_bridges: Bridge[];
-  decision_reason: string;
+  choice_reason: string;
   coverage: { members: number; versioned: number; partial: boolean };
 };
 
@@ -401,7 +401,7 @@ export function computeNeighborhoods(
         id: group.id,
         members: group.members.filter((id) => records.has(id)),
         lineage: group.lineage,
-        reason: group.decision_reason,
+        reason: group.choice_reason,
       }))
       .filter((group) => group.members.length > 0);
     // New and unplaced records join the group they are most tied to, or seed groups of their own.
@@ -558,7 +558,7 @@ export function computeNeighborhoods(
         boundary_weight: round(boundary),
         lineage: group.lineage,
         qualified_bridges: bridges.sort((x, y) => byCodePoint(x.from, y.from) || byCodePoint(x.to, y.to)),
-        decision_reason: group.reason,
+        choice_reason: group.reason,
         coverage: { members: group.members.length, versioned: refs.filter((ref) => ref.includes("@")).length, partial: !complete },
       };
     })

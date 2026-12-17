@@ -52,7 +52,7 @@ test("three scores, each 0 to 100 with a grade, a status word and what it rests 
     assert.ok(axis.words.length > 0);
   }
   const [debt, risk, structure] = card.axes;
-  // Three assets carry 27 + 38 + 21 = 86 debt points; one of them is rising.
+  // Three assets hold 86 debt points in all (27, 38 and 21); one of them is rising.
   assert.equal(debt?.words, "3 assets, 86 points, 1 rising");
   assert.equal(debt?.score, Math.round((100 * 30) / (30 + 86 / 3)));
   assert.match(risk?.words ?? "", /^1 failing · 1 hotspot · \d+ held up$/);

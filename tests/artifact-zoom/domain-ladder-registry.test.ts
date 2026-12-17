@@ -38,7 +38,7 @@ import {
 } from "../../app/lib/artifact-zoom/sceneModel3dPresets";
 import { ZoomTrail, type CameraState, type ZoomTrailFrame } from "../../app/lib/artifact-zoom/zoomTrail";
 
-test("Task 1: Z0-Z4 thresholds, 5-modality ladder registry, and element.zoom vocabulary validation", () => {
+test("Step 1: Z0-Z4 thresholds, 5-modality ladder registry, and element.zoom vocabulary validation", () => {
   assert.equal(Z3_ENTRY_RATIO, 4.8);
   assert.equal(Z3_EXIT_RATIO, 4.08);
   assert.equal(rungOf(4.8, 1, "Z2", true), "Z3");

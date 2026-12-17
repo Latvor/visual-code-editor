@@ -1,4 +1,4 @@
-# visual-code-editor
+# Visual Code Editor
 
 Minimal package scaffold and workspace model contract for dual-view code visualization.
 

@@ -111,7 +111,7 @@ Gemini generates SVGs with a built-in visual review loop. This eliminates the mo
 
 **Dispatch:**
 ```bash
-agents --model gemini-high --file /tmp/svg-prompt.md --project ~/projects/visual-code-editor
+agents --model gemini-high --file /tmp/svg-prompt.md --project <repo-root>
 ```
 
 ---
@@ -165,7 +165,7 @@ Use `gpt-high` for design research. Research prompts should:
 - Request implementation approaches, not just ideas
 
 ```bash
-agents --model gpt-high --file /tmp/research-prompt.md --project ~/projects/visual-code-editor
+agents --model gpt-high --file /tmp/research-prompt.md --project <repo-root>
 ```
 
 ### Research Areas
@@ -210,7 +210,7 @@ Semantic animation QA using Playwright video capture + Gemini video understandin
 
 ```bash
 # Build and serve first
-cd ~/projects/visual-code-editor
+cd <repo-root>
 npm run build && npm run serve &
 
 # Run all QA captures (records .webm videos to .tmp/animation-qa/captures/)
@@ -224,7 +224,7 @@ npx playwright test e2e/animation-hover-lift.capture.spec.ts
 
 ```bash
 # Reference the video file in the prompt — gemini-video-high can read video files
-agents --model gemini-video-high -p ~/projects/visual-code-editor \
+agents --model gemini-video-high -p <repo-root> \
   "Review the animation video at .tmp/animation-qa/captures/<dir>/<file>.webm
    <describe expected behavior>
    Report ALL visual bugs."
@@ -270,7 +270,7 @@ RCA artifacts go in `.tmp/rca/` (gitignored).
 
 ```bash
 # Build
-cd ~/projects/visual-code-editor && npm run build
+cd <repo-root> && npm run build
 
 # Regenerate diagram data (into public/ so vite build includes it)
 npm run regenerate

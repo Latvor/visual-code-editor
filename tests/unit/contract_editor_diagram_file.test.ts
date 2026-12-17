@@ -6,7 +6,7 @@ import { diagramSource } from "../../server/diagram-source";
 import { registerDiagramRoutes } from "../../server/watcher";
 import { listen, standardExport } from "./diagram-contract-fixture";
 
-test("a bound diagram follows the current Membus record with no export file dependency", async (t) => {
+test("a bound diagram follows the current stored record with no export file dependency", async (t) => {
   let edition: string | null = "graph-1";
   let reads = 0;
   const projected = standardExport({}, "graph-1");
