@@ -1,0 +1,762 @@
+{
+  "report": {
+    "format": "graph-health-classification/1",
+    "rule_edition": "oulipoly-research-studies/gh13-rules@1",
+    "decision_order": [
+      "protected signed receipt or measured evidence anchor",
+      "hollow_file_pointer",
+      "giant_research_report",
+      "god_node",
+      "composed_hub",
+      "atomic or review"
+    ],
+    "labels": {
+      "atomic": 1,
+      "composed_hub": 1,
+      "evidence_anchor": 1,
+      "giant_research_report": 1,
+      "god_node": 2,
+      "hollow_file_pointer": 1,
+      "inactive": 1,
+      "protected": 1,
+      "review": 1
+    },
+    "nodes": [
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "cluster-alpha",
+          "revision": 1,
+          "sha256": "f69ad22431df135dc36e6016c4bc0c8030f70f1e3ac2745fda8a29905790e65c"
+        },
+        "kind": "cw-frontier",
+        "population": "active",
+        "label": "composed_hub",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 0,
+          "semantic_children": 4,
+          "research_bearing": false,
+          "uncovered_units": 0,
+          "uncovered_roles": 0,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 4,
+          "navigation_only": true
+        },
+        "witness_locations": [],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          },
+          {
+            "child": "graph:repo-visual-code-editor:system-a1",
+            "relation": "tracks-task",
+            "status": "membership",
+            "covers": [],
+            "nominated_for": []
+          },
+          {
+            "child": "graph:repo-visual-code-editor:system-a2",
+            "relation": "tracks-task",
+            "status": "membership",
+            "covers": [],
+            "nominated_for": []
+          },
+          {
+            "child": "graph:repo-visual-code-editor:system-a3",
+            "relation": "tracks-task",
+            "status": "membership",
+            "covers": [],
+            "nominated_for": []
+          },
+          {
+            "child": "graph:repo-visual-code-editor:system-ext",
+            "relation": "tracks-task",
+            "status": "membership",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 5,
+          "payload_bytes": 82,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "cluster-beta",
+          "revision": 1,
+          "sha256": "ab1a8caeb97f5723e99079f5a4aa4b19a84d505a364c2ec639860e3215b66afb"
+        },
+        "kind": "cw-frontier",
+        "population": "active",
+        "label": "review",
+        "abstention": {
+          "reason": "role, independence, access or coverage is unknown",
+          "missing": [
+            "operand:navigation_only"
+          ]
+        },
+        "secondary": [],
+        "operands": {
+          "operands_complete": false,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 1,
+          "semantic_children": 1,
+          "research_bearing": false,
+          "uncovered_units": 1,
+          "uncovered_roles": 1,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 1,
+          "navigation_only": null
+        },
+        "witness_locations": [
+          {
+            "unit": "purpose",
+            "role": "summary",
+            "witness": {
+              "field": "/content/summary",
+              "span": [
+                14,
+                43
+              ]
+            },
+            "excerpt": "Groups the reporting systems.",
+            "discriminating_change": "purpose can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          },
+          {
+            "child": "graph:repo-visual-code-editor:system-b1",
+            "relation": "tracks-task",
+            "status": "membership",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 2,
+          "payload_bytes": 43,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "agent-orchestrator",
+          "revision": 1,
+          "sha256": "4cb8038330cabb9bf89e1a2c93ce3eb582a1e21e59c028e095c95dbc571b5357"
+        },
+        "kind": "graph-prediction",
+        "population": "active",
+        "label": "god_node",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 3,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 3,
+          "uncovered_roles": 1,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": true,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [
+          {
+            "unit": "P1",
+            "role": "prediction",
+            "witness": {
+              "field": "/content/predictions/0/prediction",
+              "span": [
+                0,
+                2
+              ]
+            },
+            "excerpt": "P1",
+            "discriminating_change": "P1 can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "P2",
+            "role": "prediction",
+            "witness": {
+              "field": "/content/predictions/1/prediction",
+              "span": [
+                64,
+                66
+              ]
+            },
+            "excerpt": "P2",
+            "discriminating_change": "P2 can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "P3",
+            "role": "prediction",
+            "witness": {
+              "field": "/content/predictions/2/prediction",
+              "span": [
+                110,
+                112
+              ]
+            },
+            "excerpt": "P3",
+            "discriminating_change": "P3 can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 160,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "external-api",
+          "revision": 1,
+          "sha256": "f6240235d4a3228cbef6bf1a48817cbba08c449a9fb52904673de085093c1393"
+        },
+        "kind": "cw-artifact",
+        "population": "active",
+        "label": "hollow_file_pointer",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": true,
+          "delegates_answer": true,
+          "local_usable_units": 0,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 0,
+          "uncovered_roles": 0,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": true,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 59,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "store-config",
+          "revision": 1,
+          "sha256": "b6ae19e6076387f34716e03c57332d7b8440c4eec1aff69c2c080eef12d245f0"
+        },
+        "kind": "cw-decision",
+        "population": "active",
+        "label": "giant_research_report",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 6,
+          "semantic_children": 0,
+          "research_bearing": true,
+          "uncovered_units": 6,
+          "uncovered_roles": 6,
+          "inferential_role": true,
+          "grounding_role": true,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [
+          {
+            "unit": "figures",
+            "role": "observation",
+            "witness": {
+              "field": "/content/figures",
+              "span": [
+                20,
+                38
+              ]
+            },
+            "excerpt": "Figures: 412 keys.",
+            "discriminating_change": "figures can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "evidence",
+            "role": "evidence",
+            "witness": {
+              "field": "/content/evidence",
+              "span": [
+                39,
+                75
+              ]
+            },
+            "excerpt": "Evidence: every key is read at boot.",
+            "discriminating_change": "evidence can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "counterexample",
+            "role": "counterargument",
+            "witness": {
+              "field": "/content/counterexample",
+              "span": [
+                76,
+                116
+              ]
+            },
+            "excerpt": "Counterexample: two keys are never read.",
+            "discriminating_change": "counterexample can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "argument",
+            "role": "argument",
+            "witness": {
+              "field": "/content/argument",
+              "span": [
+                117,
+                150
+              ]
+            },
+            "excerpt": "Argument: unread keys hide drift.",
+            "discriminating_change": "argument can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "reopen",
+            "role": "falsifier",
+            "witness": {
+              "field": "/content/reopening",
+              "span": [
+                151,
+                179
+              ]
+            },
+            "excerpt": "Reopen if a reader is added.",
+            "discriminating_change": "reopen can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "decision",
+            "role": "conclusion",
+            "witness": {
+              "field": "/content/summary",
+              "span": [
+                180,
+                208
+              ]
+            },
+            "excerpt": "Decision: prune unread keys.",
+            "discriminating_change": "decision can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 208,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "file-entry.ts",
+          "revision": 1,
+          "sha256": "fbbc42bf03af2ca8d9016108bdbea87446b10851e90a79cf4be3a19a16cc9889"
+        },
+        "kind": "cw-decision",
+        "population": "active",
+        "label": "atomic",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 1,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 1,
+          "uncovered_roles": 1,
+          "inferential_role": true,
+          "grounding_role": false,
+          "qualified_single_claim": true,
+          "design_or_prediction": false,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [
+          {
+            "unit": "claim",
+            "role": "conclusion",
+            "witness": {
+              "field": "/content/summary",
+              "span": [
+                0,
+                43
+              ]
+            },
+            "excerpt": "entry.ts boots the runtime once per process",
+            "discriminating_change": "claim can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 84,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "file-router.ts",
+          "revision": 1,
+          "sha256": "5763a307e0e54667170464067685995b064a5a283cfa9799034a4dd166857305"
+        },
+        "kind": "cw-artifact",
+        "population": "active",
+        "label": "protected",
+        "abstention": {
+          "reason": "signed receipt: the source edition is immutable; structural cases are secondary findings",
+          "missing": []
+        },
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": true,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 0,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 0,
+          "uncovered_roles": 0,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 35,
+          "rank_only": true
+        },
+        "write_guard": "immutable_source_additive_successor"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "replay-worker-design",
+          "revision": 1,
+          "sha256": "36107d123f487354718e00104fb6af1b3d0dad286fe8627569b260d22c27d2aa"
+        },
+        "kind": "cw-decision",
+        "population": "active",
+        "label": "god_node",
+        "abstention": null,
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 3,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 3,
+          "uncovered_roles": 1,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": true,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [
+          {
+            "unit": "batching",
+            "role": "obligation",
+            "witness": {
+              "field": "/content/spec/0",
+              "span": [
+                22,
+                53
+              ]
+            },
+            "excerpt": "Spec: batches events by tenant.",
+            "discriminating_change": "batching can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "retries",
+            "role": "obligation",
+            "witness": {
+              "field": "/content/spec/1",
+              "span": [
+                54,
+                81
+              ]
+            },
+            "excerpt": "Spec: retries with backoff.",
+            "discriminating_change": "retries can be revised while the other units stay fixed"
+          },
+          {
+            "unit": "dead-letters",
+            "role": "obligation",
+            "witness": {
+              "field": "/content/spec/2",
+              "span": [
+                82,
+                107
+              ]
+            },
+            "excerpt": "Spec: emits dead letters.",
+            "discriminating_change": "dead-letters can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 107,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "file-slack-adapter.ts",
+          "revision": 1,
+          "sha256": "fa8b46b097f8ede3d1f04665ca3cfb52e232b8a5de036d6f301f7a9e5704e7e5"
+        },
+        "kind": "cw-artifact",
+        "population": "active",
+        "label": "evidence_anchor",
+        "abstention": {
+          "reason": "measured evidence anchor with a verifiable source identity is used directly",
+          "missing": []
+        },
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": true,
+          "external_locator": true,
+          "delegates_answer": false,
+          "local_usable_units": 1,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 1,
+          "uncovered_roles": 1,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [
+          {
+            "unit": "latency",
+            "role": "measurement",
+            "witness": {
+              "field": "/content/summary",
+              "span": [
+                30,
+                69
+              ]
+            },
+            "excerpt": "Measured 38 ms median over 1,000 posts.",
+            "discriminating_change": "latency can be revised while the other units stay fixed"
+          }
+        ],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [
+          {
+            "child": "graph:repo-visual-code-editor:goal",
+            "relation": "belongs-to-goal",
+            "status": "administrative",
+            "covers": [],
+            "nominated_for": []
+          }
+        ],
+        "inspection": {
+          "fan_out": 1,
+          "payload_bytes": 69,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      },
+      {
+        "scope": {
+          "namespace": "repo-visual-code-editor",
+          "record_id": "file-dead-letter.ts",
+          "revision": 1,
+          "sha256": "0263c7347073c83d438354c1b67b1d27373b70c1ee6e6f1e3915f37c0d7f57bc"
+        },
+        "kind": "cw-cycle-archive",
+        "population": "inactive",
+        "label": "inactive",
+        "abstention": {
+          "reason": "inactive edition is outside the active population; its payload is archive cost",
+          "missing": []
+        },
+        "secondary": [],
+        "operands": {
+          "operands_complete": true,
+          "receipt_only": false,
+          "provenance_anchor": false,
+          "external_locator": false,
+          "delegates_answer": false,
+          "local_usable_units": 0,
+          "semantic_children": 0,
+          "research_bearing": false,
+          "uncovered_units": 0,
+          "uncovered_roles": 0,
+          "inferential_role": false,
+          "grounding_role": false,
+          "qualified_single_claim": false,
+          "design_or_prediction": false,
+          "membership_children": 0,
+          "navigation_only": false
+        },
+        "witness_locations": [],
+        "covered_units": [],
+        "collapsed_units": [],
+        "child_matches": [],
+        "inspection": {
+          "fan_out": 0,
+          "payload_bytes": 35,
+          "rank_only": true
+        },
+        "write_guard": "mutable_source"
+      }
+    ]
+  },
+  "bindings": {
+    "file-replay-worker.ts": "repo-visual-code-editor/replay-worker-design"
+  }
+}

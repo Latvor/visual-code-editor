@@ -1,0 +1,83 @@
+{
+  "about": "Evidence parts of a code-asset-canvas/1 section, merged over code-canvas.json: one dated walk with its distinct outcomes kept apart (eight passing base viewport and motion combinations, nineteen old-route timeouts, an unread desk route and a drag that never scrolled), typed predictions compared with the commit that landed, and one typed relation.",
+  "walks": [
+    {
+      "id": "walk-2026-11-24",
+      "title": "Code walk",
+      "date": "2026-11-24",
+      "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+      "results": [
+        { "id": "home-narrow-full", "subject": "file-entry.ts", "outcome": "passed", "route": "/", "interaction": "tap", "viewport": "base 390x844", "motion": "full motion" },
+        { "id": "home-narrow-reduced", "subject": "file-entry.ts", "outcome": "passed", "route": "/", "interaction": "tap", "viewport": "base 390x844", "motion": "reduced motion" },
+        { "id": "home-wide-full", "subject": "file-entry.ts", "outcome": "passed", "route": "/", "interaction": "tap", "viewport": "base 1280x800", "motion": "full motion" },
+        { "id": "home-wide-reduced", "subject": "file-entry.ts", "outcome": "passed", "route": "/", "interaction": "tap", "viewport": "base 1280x800", "motion": "reduced motion" },
+        { "id": "activity-narrow-full", "subject": "file-router.ts", "outcome": "passed", "route": "/activity", "interaction": "tap", "viewport": "base 390x844", "motion": "full motion" },
+        { "id": "activity-narrow-reduced", "subject": "file-router.ts", "outcome": "passed", "route": "/activity", "interaction": "tap", "viewport": "base 390x844", "motion": "reduced motion" },
+        { "id": "activity-wide-full", "subject": "file-router.ts", "outcome": "passed", "route": "/activity", "interaction": "tap", "viewport": "base 1280x800", "motion": "full motion" },
+        { "id": "activity-wide-reduced", "subject": "file-router.ts", "outcome": "passed", "route": "/activity", "interaction": "tap", "viewport": "base 1280x800", "motion": "reduced motion" },
+        { "id": "old-routes", "subject": "file-router.ts", "outcome": "timeout", "route": "old routes", "count": 19, "note": "Routes retired before this edition; each timed out rather than failing." },
+        { "id": "desk-route", "subject": "file-router.ts", "outcome": "unread", "route": "/desk", "note": "The desk shelf was never read." },
+        { "id": "desk-drag", "subject": "file-entry.ts", "outcome": "unexercised", "interaction": "drag", "note": "An emulated tap passed; the drag never scrolled the page." }
+      ]
+    }
+  ],
+  "predictions": [
+    {
+      "id": "pred-route-replay",
+      "title": "Replay routing stays one consistent-hash call",
+      "asset": "asset-route-replay",
+      "replay": true,
+      "base": "9d2e4b1c0a7f63e58b14c2d9f0e7a6b5c4d3e2f1",
+      "expected": { "path": "src/runtime/router.ts", "symbol": "routeReplay" },
+      "paths": [
+        "src/runtime/router.ts",
+        "src/runtime/router.test.ts",
+        "src/runtime/entry.ts",
+        "src/runtime/replay-worker.ts",
+        "src/runtime/hash-ring.ts",
+        "src/runtime/hash-ring.test.ts"
+      ],
+      "criterion": "The landed commit keeps routeReplay in the router and touches exactly the six predicted paths.",
+      "landed": {
+        "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+        "path": "src/runtime/router.ts",
+        "symbol": "routeReplay",
+        "lines": [12, 22],
+        "paths": [
+          "src/runtime/hash-ring.test.ts",
+          "src/runtime/hash-ring.ts",
+          "src/runtime/replay-worker.ts",
+          "src/runtime/entry.ts",
+          "src/runtime/router.test.ts",
+          "src/runtime/router.ts"
+        ]
+      }
+    },
+    {
+      "id": "pred-replay-recovery",
+      "title": "Batch recovery lands in the replay worker",
+      "asset": "asset-replay-recovery",
+      "base": "9d2e4b1c0a7f63e58b14c2d9f0e7a6b5c4d3e2f1",
+      "expected": { "path": "src/runtime/replay-worker.ts", "symbol": "recoverBatch" },
+      "paths": ["src/runtime/replay-worker.ts", "src/runtime/replay-worker.test.ts"],
+      "landed": {
+        "commit": "7a41c0e2d9b8f6a5e4c3b2a1908f7e6d5c4b3a29",
+        "path": "src/runtime/replay-recovery.ts",
+        "symbol": "recoverBatch",
+        "lines": [8, 41],
+        "paths": ["src/runtime/replay-recovery.ts", "src/runtime/replay-worker.test.ts"]
+      }
+    },
+    {
+      "id": "pred-adapter-split",
+      "title": "The adapter registry splits by transport",
+      "asset": "asset-adapter-registry",
+      "base": "9d2e4b1c0a7f63e58b14c2d9f0e7a6b5c4d3e2f1",
+      "expected": { "path": "src/connectors/adapter-registry.ts", "symbol": "registerTransport" },
+      "paths": []
+    }
+  ],
+  "relations": [
+    { "from": "asset-replay-normalizer", "to": "asset-replay-recovery", "predicate": "co-change", "support": "asserted", "origin": "history", "at": "2026-11-20" }
+  ]
+}

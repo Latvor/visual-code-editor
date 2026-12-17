@@ -1,0 +1,1381 @@
+/* --- Legend --- */
+.graph-legend {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 50;
+  pointer-events: auto;
+  font-size: 0.75rem;
+  color: #c9d1d9;
+}
+
+.graph-legend details {
+  background: rgba(13, 17, 23, 0.88);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.graph-legend summary {
+  cursor: pointer;
+  padding: 6px 12px;
+  font-weight: 600;
+  color: #8b949e;
+  user-select: none;
+}
+
+.graph-legend-items {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px 8px;
+}
+
+.graph-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.graph-legend-item span {
+  color: #c9d1d9;
+}
+
+.graph-viewport {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 240px);
+  min-height: 520px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 4px);
+  background:
+    radial-gradient(circle at top left, rgba(88, 166, 255, 0.07), transparent 18rem),
+    linear-gradient(180deg, rgba(13, 17, 23, 0.92), rgba(17, 23, 34, 0.96));
+  touch-action: none;
+}
+
+.graph-scene {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.node-layer,
+.base-edge-layer,
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.highlighted-edge-layer {
+  z-index: 1;
+}
+
+.node-layer {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.overlay-layer:not(.highlighted-edge-layer) {
+  z-index: 3;
+}
+
+.graph-node {
+  pointer-events: auto;
+}
+
+.base-edge-layer {
+  z-index: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.base-edge-layer.is-entering {
+  opacity: 0;
+}
+
+.base-edge-layer.is-exiting {
+  opacity: 0;
+}
+
+.overlay-layer {
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.overlay-layer .edge-hit-target {
+  pointer-events: stroke;
+}
+
+.overlay-layer .edge-label {
+  pointer-events: all;
+}
+
+.graph-edge {
+  pointer-events: visiblePainted;
+}
+
+.edge-hit-target {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+
+.edge-path {
+  fill: none;
+  stroke: #8b949e;
+  stroke-width: 2;
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 180ms ease, stroke-width 180ms ease;
+}
+
+.edge-path[data-kind="cluster-edge"] {
+  stroke: #30363d;
+}
+
+.edge-path[data-kind="system-edge"] {
+  stroke: #484f58;
+}
+
+.edge-path[data-kind="store-edge"] {
+  stroke: #d29922;
+  stroke-dasharray: 6 4;
+  stroke-width: 1;
+}
+
+.edge-path[data-kind="behavioral-edge"] {
+  stroke: #4fa9a0;
+  stroke-width: 2.4;
+}
+
+.edge-path[data-kind="behavioral-back-edge"] {
+  stroke: #d29922;
+  stroke-dasharray: 6 4;
+}
+
+.edge-path[data-kind="file-import"] {
+  stroke: #262b33;
+  stroke-width: 1;
+}
+
+.edge-path[data-kind="agent-invoke"] {
+  stroke: #9d7bee;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.edge-label {
+  pointer-events: all;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.graph-edge.highlighted .edge-label {
+  opacity: 1;
+}
+
+.edge-label rect {
+  fill: #0d1117;
+  opacity: 0.8;
+}
+
+.edge-label text {
+  fill: #8b949e;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  pointer-events: all;
+}
+
+.graph-edge.dimmed .edge-path,
+.graph-edge.dimmed .edge-label {
+  opacity: 0.18;
+}
+
+.graph-edge.highlighted .edge-path,
+.graph-edge.highlighted .edge-label {
+  opacity: 1;
+}
+
+.graph-edge.highlighted .edge-path,
+.edge-path.highlighted {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.graph-edge.flow-active .edge-path {
+  stroke-dasharray: 10 6;
+  animation: edge-flow 1s linear infinite;
+}
+
+.graph-node {
+  --node-accent: #58a6ff;
+  --node-accent-glow: 88, 166, 255;
+  --node-border: rgba(88, 166, 255, 0.8);
+  --node-bg: rgba(22, 27, 34, 0.92);
+  position: absolute;
+  box-sizing: border-box;
+  transition: opacity 280ms ease;
+}
+
+.graph-node-inner {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  transition: box-shadow 400ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.graph-node-float {
+  width: 100%;
+  height: 100%;
+  /* Per-node animation-duration variation (6-9s) plus delay offset keep
+     cards out of phase over time — pure delay staggering still drifts
+     into sync because every card shares one duration. */
+  animation: card-float calc(6s + var(--float-seed, 0) * 3s) cubic-bezier(0.33, 0, 0.67, 1) infinite;
+  animation-delay: calc(var(--float-seed, 0) * -9s);
+  animation-play-state: paused;
+}
+
+.graph-node-float.is-floating {
+  animation-play-state: running;
+}
+
+.graph-node.dimmed {
+  opacity: 0.18;
+}
+
+.graph-node.entering,
+.graph-node.exiting {
+  transition: top 320ms ease var(--node-transition-delay, 0ms);
+}
+
+.graph-node.entering .graph-node-inner,
+.graph-node.exiting .graph-node-inner {
+  transition:
+    opacity 320ms ease var(--node-transition-delay, 0ms),
+    transform 320ms ease var(--node-transition-delay, 0ms);
+}
+
+.graph-node.is-hovered {
+  z-index: 40;
+}
+
+.graph-node.is-settling {
+  z-index: 40;
+}
+
+.graph-node.is-compound {
+  z-index: 1;
+}
+
+.graph-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--node-border);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+  /* Selected, coverage, and diff states intentionally keep complete
+     shadow overrides below, so those states continue to suppress hover glow. */
+  box-shadow:
+    0 0 20px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.3 * var(--node-glow-opacity, 0))),
+    0 0 40px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.15 * var(--node-glow-opacity, 0))),
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    0 20px 40px rgba(1, 4, 9, calc(0.26 * var(--node-glow-opacity, 0))),
+    0 8px 16px rgba(1, 4, 9, calc(0.18 * var(--node-glow-opacity, 0))),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06);
+  color: #e6edf3;
+}
+
+/* --- Card shapes --- */
+.graph-card--shape-rounded { border-radius: 18px; }
+.graph-card--shape-circle { border-radius: 50%; aspect-ratio: 1 / 1; }
+.graph-card--shape-pill { border-radius: 999px; }
+
+.graph-card--shape-hexagon {
+  border-radius: 0;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  padding: 12px 24px;
+  box-shadow: none;
+  filter:
+    drop-shadow(0 0 12px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.22 * var(--node-glow-opacity, 0))))
+    drop-shadow(0 0 24px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.12 * var(--node-glow-opacity, 0))))
+    drop-shadow(0 14px 16px rgba(1, 4, 9, 0.24))
+    drop-shadow(0 20px 24px rgba(1, 4, 9, calc(0.26 * var(--node-glow-opacity, 0))));
+}
+
+.graph-card--shape-octagon {
+  border-radius: 0;
+  clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+  padding: 12px 22px;
+  box-shadow: none;
+  filter:
+    drop-shadow(0 0 12px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.22 * var(--node-glow-opacity, 0))))
+    drop-shadow(0 0 24px rgba(var(--node-accent-glow, 88, 166, 255), calc(0.12 * var(--node-glow-opacity, 0))))
+    drop-shadow(0 14px 16px rgba(1, 4, 9, 0.24))
+    drop-shadow(0 20px 24px rgba(1, 4, 9, calc(0.26 * var(--node-glow-opacity, 0))));
+}
+
+.graph-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--node-accent);
+}
+
+.graph-card-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.graph-card-label {
+  min-width: 0;
+  color: #e6edf3;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.graph-node[data-zoom-tier="icon"] .graph-card {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.graph-node[data-zoom-tier="dot"] .graph-card-label,
+.graph-node[data-zoom-tier="icon"] .graph-card-label {
+  display: none;
+}
+
+.graph-node[data-zoom-tier="dot"] .graph-card {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  padding: 8px;
+}
+
+.graph-node[data-kind="cluster"] {
+  --node-bg: rgba(22, 27, 34, 0.94);
+}
+
+.graph-node[data-kind="system"] {
+  --node-bg: rgba(22, 27, 34, 0.9);
+}
+
+.graph-node[data-kind="store"] {
+  --node-accent: #d29922;
+  --node-accent-glow: 210, 153, 34;
+  --node-border: rgba(210, 153, 34, 0.9);
+  --node-bg: rgba(34, 28, 12, 0.92);
+}
+
+.graph-node[data-kind="external"] {
+  --node-accent: #8b949e;
+  --node-accent-glow: 110, 118, 129;
+  --node-border: rgba(110, 118, 129, 0.7);
+  --node-bg: rgba(13, 17, 23, 0.88);
+}
+
+.graph-node[data-kind="behavioral-lifecycle"] {
+  --node-accent: #58a6ff;
+  --node-border: rgba(88, 166, 255, 0.85);
+  --node-bg: rgba(24, 34, 45, 0.95);
+}
+
+.graph-node[data-kind="behavioral-stage"] {
+  --node-accent: #4fa9a0;
+  --node-accent-glow: 79, 169, 160;
+  --node-border: rgba(79, 169, 160, 0.82);
+  --node-bg: rgba(32, 39, 54, 0.94);
+}
+
+.graph-node[data-kind="behavioral-step"] {
+  --node-accent: #d29922;
+  --node-accent-glow: 210, 153, 34;
+  --node-border: rgba(210, 153, 34, 0.82);
+  --node-bg: rgba(37, 31, 47, 0.94);
+}
+
+.graph-node[data-kind="file-node"] {
+  --node-accent: #7ee787;
+  --node-accent-glow: 126, 231, 135;
+  --node-border: rgba(88, 166, 255, 0.62);
+  --node-bg: rgba(22, 27, 34, 0.94);
+}
+
+.graph-node[data-kind="agent-node"] {
+  --node-accent: #c297ff;
+  --node-accent-glow: 194, 151, 255;
+  --node-border: rgba(194, 151, 255, 0.84);
+  --node-bg: rgba(26, 21, 37, 0.96);
+}
+
+/* --- Compound cards (containers with nested children) ---
+   Harmonized with leaf .graph-card: solid border, gradient-over-dark
+   fill, outer drop shadow + inset top highlight. Differentiation is
+   in intensity (softer alpha, lower blur) not dialect (no dashed
+   border, no cool wash, no inset-only shadow). Children render on
+   top via ELK's [36,20,20,20] padding. */
+
+/* Cool-neutral default accent for module-group so the container frame
+   does not compete with typed children (file = blue, agent = purple).
+   CompoundCard.tsx overrides --node-accent / --node-border when
+   data.color is present. */
+.graph-node[data-kind="module-group"] {
+  --node-accent: #9ec7ff;
+  --node-accent-glow: 158, 199, 255;
+  --node-border: rgba(158, 199, 255, 0.55);
+}
+
+.graph-card--compound {
+  display: block;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--node-border) 42%, transparent);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 42%),
+    rgba(13, 17, 23, 0.52);
+  box-shadow:
+    0 10px 28px rgba(1, 4, 9, 0.32),
+    inset 0 1px 0 rgba(240, 246, 252, 0.035);
+  transition: box-shadow 400ms ease, border-color 400ms ease;
+}
+
+.compound-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+  border-radius: 14px 14px 0 0;
+}
+
+.compound-card-header .graph-card-icon {
+  width: 13px;
+  height: 13px;
+  color: color-mix(in srgb, var(--node-accent) 78%, #c9d1d9 22%);
+}
+
+.compound-card-header .graph-card-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--node-accent) 55%, #e6edf3 45%);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.compound-card-children {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 30px);
+}
+
+/* Compound hover: replace the generic leaf-glow halo (too loud at
+   container scale) with a proportional border/shadow lift. Children
+   keep their own per-leaf hover treatment unchanged. */
+.graph-node.is-compound.is-hovered > .graph-node-inner > .graph-node-float > .graph-card--compound,
+.graph-node.is-compound.is-settling > .graph-node-inner > .graph-node-float > .graph-card--compound {
+  box-shadow:
+    0 12px 32px rgba(1, 4, 9, 0.4),
+    inset 0 1px 0 rgba(240, 246, 252, 0.045);
+  border-color: color-mix(in srgb, var(--node-accent) 55%, transparent);
+}
+
+/* Zoom "dot" tier: labels hide on leaves, so hide the compound header
+   and let the frame itself read as a single tiny container. */
+.graph-node[data-zoom-tier="dot"] > .graph-node-inner > .graph-node-float > .graph-card--compound .compound-card-header {
+  background: none;
+  padding: 0;
+  height: 0;
+}
+.graph-node[data-zoom-tier="dot"] > .graph-node-inner > .graph-node-float > .graph-card--compound .compound-card-children {
+  height: 100%;
+}
+
+@keyframes card-float {
+  /* ±4px Y + 0.5deg rotation at peak reads as "hovering in water"
+     instead of the former pure ±2.5px bob. Rotation breaks the
+     mechanical elevator feel without a secondary wrapper. */
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(0.5deg); }
+}
+
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-node,
+  .graph-node-float,
+  .graph-card,
+  .edge-layer,
+  .edge-path {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Shadowbox Modal */
+.shadowbox-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(1, 4, 9, 0.75);
+  z-index: var(--z-modal-backdrop);
+  cursor: default;
+}
+
+.shadowbox-modal-shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-modal-shell);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 90vw;
+  max-height: 90vh;
+}
+
+.scenario-box {
+  background: rgba(13, 17, 23, 0.95);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.scenario-box-title {
+  padding: 12px 16px 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #58a6ff;
+  letter-spacing: 0.02em;
+}
+
+.scenario-box-svg { display: block; }
+
+.scenario-node-rect {
+  fill: rgba(22, 27, 34, 0.92);
+  stroke: rgba(88, 166, 255, 0.5);
+  stroke-width: 1;
+  transition: stroke 200ms ease, fill 200ms ease;
+}
+.scenario-node.is-active .scenario-node-rect {
+  stroke: #58a6ff; stroke-width: 2;
+  fill: rgba(88, 166, 255, 0.08);
+}
+
+.scenario-node-label { fill: #c9d1d9; font-size: 11px; font-weight: 500; }
+.scenario-node.is-active .scenario-node-label { fill: #e6edf3; }
+.scenario-node.is-visited .scenario-node-rect { stroke: rgba(88, 166, 255, 0.3); stroke-dasharray: 3 2; }
+.scenario-node.is-visited .scenario-node-label { fill: #8b949e; }
+.scenario-node.is-waiting .scenario-node-rect { stroke: rgba(88, 166, 255, 0.15); opacity: 0.5; }
+.scenario-node.is-waiting .scenario-node-label { fill: #484f58; }
+.scenario-edge-label { fill: #58a6ff; font-size: 9px; font-weight: 500; opacity: 0.9; }
+.transport-token-label { fill: #e6edf3; font-size: 8px; font-weight: 500; pointer-events: none; }
+
+.scenario-edge-path {
+  fill: none; stroke: #484f58; stroke-width: 1.5; opacity: 0.6;
+  transition: stroke 200ms ease, opacity 200ms ease;
+}
+.scenario-edge.is-active .scenario-edge-path {
+  stroke: #58a6ff; stroke-width: 2.5; opacity: 1;
+  stroke-dasharray: 8 4; animation: edge-flow 0.8s linear infinite;
+}
+.scenario-edge-arrow { fill: #484f58; transition: fill 200ms ease; }
+.scenario-edge.is-active .scenario-edge-arrow { fill: #58a6ff; }
+
+.shadowbox-modal-caption {
+  padding: 12px 20px;
+  background: rgba(13, 17, 23, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 12px;
+  color: #e6edf3;
+  text-align: center;
+  max-width: 480px;
+}
+.shadowbox-modal-caption-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; color: #58a6ff; }
+.shadowbox-modal-step-count { font-weight: 400; color: #8b949e; font-size: 0.8rem; }
+.shadowbox-modal-progress { font-size: 0.75rem; color: #8b949e; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; justify-content: center; }
+.shadowbox-modal-progress-bar { flex: 0 0 120px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+.shadowbox-modal-progress-fill { height: 100%; background: #58a6ff; border-radius: 2px; transition: width 300ms ease; }
+.shadowbox-modal-preamble { text-align: center; padding: 4px 0; }
+.shadowbox-modal-preamble-desc { font-size: 0.85rem; line-height: 1.5; color: #c9d1d9; margin-bottom: 6px; }
+.shadowbox-modal-preamble-meta { font-size: 0.75rem; color: #8b949e; margin-bottom: 8px; }
+.shadowbox-modal-preamble-hint { font-size: 0.72rem; color: #58a6ff; opacity: 0.7; }
+.shadowbox-modal-caption-text { font-size: 0.82rem; line-height: 1.4; color: #c9d1d9; }
+.shadowbox-modal-caption-complete { font-size: 0.78rem; color: #8b949e; margin-top: 4px; }
+.shadowbox-modal-controls { pointer-events: auto; }
+
+/* Close-on-click backdrop rendered by ShadowboxChrome.tsx */
+.shadowbox-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(1, 4, 9, 0.65);
+  pointer-events: all;
+  z-index: 60;
+  transition: opacity 400ms ease;
+  cursor: default;
+}
+
+.shadowbox-caption {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 480px;
+  padding: 14px 20px;
+  background: rgba(13, 17, 23, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 12px;
+  color: #e6edf3;
+  z-index: 70;
+  pointer-events: auto;
+  text-align: center;
+}
+
+.shadowbox-caption-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #58a6ff;
+}
+
+.shadowbox-caption-text {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #c9d1d9;
+}
+
+.shadowbox-caption-complete {
+  font-size: 0.78rem;
+  color: #8b949e;
+  margin-top: 4px;
+}
+
+.shadowbox-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 70;
+  pointer-events: auto;
+}
+
+.shadowbox-close {
+  margin-left: 8px;
+}
+
+.graph-viewport.is-camera-locked {
+  cursor: default;
+}
+
+.shadowbox-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 0.72rem;
+  color: #8b949e;
+}
+
+.shadowbox-breadcrumb-sep {
+  color: #484f58;
+}
+
+.shadowbox-breadcrumb-item:last-child {
+  color: #c9d1d9;
+  font-weight: 600;
+}
+
+.shadowbox-bridge-active {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 65;
+}
+
+/* Artifact-zoom crumb bar & 7-slot toolbar sizing tokens (G6: >= 24px targets, 32px fine / 44px coarse) */
+.artifact-zoom-crumb-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 75;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 6px;
+  background: rgba(13, 17, 23, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(48, 54, 61, 0.7);
+  border-radius: 8px;
+  color: #e6edf3;
+  font-size: 0.78rem;
+  pointer-events: auto;
+}
+
+.artifact-zoom-crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 24px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #c9d1d9;
+  font: inherit;
+  cursor: pointer;
+}
+
+.artifact-zoom-crumb-btn:hover,
+.artifact-zoom-crumb-btn:focus-visible {
+  background: rgba(88, 166, 255, 0.16);
+  color: #f0f6fc;
+  outline: 2px solid #58a6ff;
+  outline-offset: -2px;
+}
+
+.artifact-zoom-crumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 8px;
+  color: #f0f6fc;
+  font-weight: 600;
+}
+
+.artifact-zoom-modality-glyph {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.artifact-zoom-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  color: #8b949e;
+}
+
+.artifact-zoom-crumb-collapsed,
+.artifact-zoom-overflow-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.artifact-zoom-overflow-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 180px;
+  padding: 4px;
+  background: rgba(13, 17, 23, 0.96);
+  border: 1px solid rgba(48, 54, 61, 0.85);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+
+.artifact-zoom-overflow-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 24px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #e6edf3;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.artifact-zoom-overflow-item:hover,
+.artifact-zoom-overflow-item:focus-visible {
+  background: rgba(88, 166, 255, 0.18);
+  outline: 2px solid #58a6ff;
+  outline-offset: -2px;
+}
+
+.artifact-zoom-toolbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid rgba(48, 54, 61, 0.7);
+  border-radius: 10px;
+  z-index: 75;
+}
+
+.artifact-zoom-toolbar-slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 32px;
+  transition: opacity 120ms ease;
+}
+
+@media (pointer: coarse) {
+  .artifact-zoom-crumb-bar {
+    min-height: 40px;
+  }
+  .artifact-zoom-crumb-btn,
+  .artifact-zoom-crumb-current,
+  .artifact-zoom-overflow-item,
+  .artifact-zoom-toolbar-slot {
+    min-height: 44px;
+  }
+  .artifact-zoom-toolbar {
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artifact-zoom-toolbar-slot {
+    transition-duration: 200ms;
+  }
+}
+
+/* Deep card 3D tunnel */
+.deep-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.deep-card-shell {
+  position: absolute;
+  transform-style: preserve-3d;
+  border: 1px solid rgba(88, 166, 255, 0.6);
+  border-radius: 18px;
+  background: rgba(22, 27, 34, 0.95);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phase-expand .deep-card-shell {
+  transform: translateZ(50px) scale(1.1);
+}
+
+.phase-tunnel .deep-card-shell {
+  transform: translateZ(600px) scale(3);
+  opacity: 0;
+}
+
+.phase-dissolve .deep-card-shell {
+  transform: translateZ(800px) scale(4);
+  opacity: 0;
+}
+
+.deep-card-wall {
+  position: absolute;
+  background: linear-gradient(to center, rgba(88, 166, 255, 0.08), transparent);
+  transition: opacity 400ms ease;
+}
+
+.deep-card-wall--left,
+.deep-card-wall--right {
+  top: 0;
+  bottom: 0;
+  width: 30%;
+}
+
+.deep-card-wall--left { left: 0; background: linear-gradient(to right, rgba(88, 166, 255, 0.12), transparent); }
+.deep-card-wall--right { right: 0; background: linear-gradient(to left, rgba(88, 166, 255, 0.12), transparent); }
+
+.deep-card-wall--top,
+.deep-card-wall--bottom {
+  left: 0;
+  right: 0;
+  height: 30%;
+}
+
+.deep-card-wall--top { top: 0; background: linear-gradient(to bottom, rgba(88, 166, 255, 0.1), transparent); }
+.deep-card-wall--bottom { bottom: 0; background: linear-gradient(to top, rgba(88, 166, 255, 0.1), transparent); }
+
+.phase-tunnel .deep-card-wall { opacity: 0.6; }
+.phase-dissolve .deep-card-wall { opacity: 0; }
+
+.deep-card-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(1, 4, 9, 0.7) 100%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.phase-tunnel .deep-card-vignette,
+.phase-dissolve .deep-card-vignette {
+  opacity: 1;
+}
+
+/* Reverse: pulling back out of the card */
+.direction-reverse.phase-tunnel .deep-card-shell {
+  transform: translateZ(600px) scale(3);
+  opacity: 0.3;
+}
+
+.direction-reverse.phase-expand .deep-card-shell {
+  transform: translateZ(0) scale(1);
+  opacity: 1;
+}
+
+.direction-reverse.phase-dissolve .deep-card-shell {
+  transform: translateZ(-20px) scale(0.95);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deep-card-shell,
+  .deep-card-wall,
+  .deep-card-vignette {
+    transition: none !important;
+  }
+}
+
+/* Node info button */
+.graph-node-info-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid rgba(48, 54, 61, 0.5);
+  border-radius: 50%;
+  color: #8b949e;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms ease, background 180ms ease;
+  z-index: 10;
+  pointer-events: auto;
+  line-height: 1;
+}
+
+.graph-node.is-hovered .graph-node-info-btn {
+  opacity: 1;
+}
+
+.graph-node.is-selected > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow: 0 0 0 2px var(--accent, #58a6ff), 0 0 12px rgba(88, 166, 255, 0.3);
+}
+
+.graph-node.is-selected .graph-node-select-check {
+  display: flex;
+}
+
+.graph-node-select-check {
+  display: none;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent, #58a6ff);
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.graph-node-info-btn:hover {
+  background: rgba(88, 166, 255, 0.2);
+  border-color: rgba(88, 166, 255, 0.5);
+  color: #58a6ff;
+}
+
+/* Drill indicator on navigable cards */
+.graph-node-drill-indicator {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.35;
+  color: #8b949e;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 180ms ease;
+}
+
+.graph-node.is-hovered .graph-node-drill-indicator {
+  opacity: 0.7;
+}
+
+/* Behavior indicator on cards */
+.graph-node-behavior-indicator {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Scenario picker */
+.scenario-picker {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 50;
+  pointer-events: auto;
+}
+
+.scenario-play-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(13, 17, 23, 0.88);
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 8px;
+  color: #c9d1d9;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.scenario-play-btn:hover {
+  background: rgba(88, 166, 255, 0.12);
+  border-color: rgba(88, 166, 255, 0.4);
+  color: #e6edf3;
+}
+
+.scenario-play-icon {
+  color: #58a6ff;
+  font-size: 0.7rem;
+}
+
+.scenario-play-label {
+  white-space: nowrap;
+}
+
+/* Transport tokens */
+.transport-token {
+  fill: #58a6ff;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px rgba(88, 166, 255, 0.6));
+}
+
+.transport-hidden {
+  display: none;
+}
+
+.transport-pulse {
+  fill: #58a6ff;
+  opacity: 0.8;
+  animation: token-pulse 0.6s ease-out forwards;
+}
+
+@keyframes token-pulse {
+  0% { r: 8; opacity: 0.9; }
+  50% { r: 18; opacity: 0.5; }
+  100% { r: 24; opacity: 0; }
+}
+
+/* Playback controls */
+.playback-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(13, 17, 23, 0.85);
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 8px;
+  pointer-events: auto;
+}
+
+.playback-btn {
+  background: none;
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 6px;
+  color: #e6edf3;
+  font-size: 14px;
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.playback-btn:hover:not(:disabled) {
+  background: rgba(88, 166, 255, 0.12);
+  border-color: rgba(88, 166, 255, 0.4);
+}
+
+.playback-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.playback-speed {
+  background: rgba(13, 17, 23, 0.9);
+  border: 1px solid rgba(48, 54, 61, 0.6);
+  border-radius: 6px;
+  color: #e6edf3;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+@media (max-width: 820px) {
+  .graph-viewport {
+    height: 58vh;
+    min-height: 420px;
+  }
+}
+
+/* Test runner overlay */
+.graph-node-test-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 6;
+  color: #fff;
+}
+
+.graph-node-test-badge--failed {
+  background: #f85149;
+  box-shadow: 0 0 0 1px rgba(13, 17, 23, 0.8);
+}
+
+.graph-node-test-badge--passed {
+  background: #3fb950;
+  box-shadow: 0 0 0 1px rgba(13, 17, 23, 0.8);
+  opacity: 0.8;
+}
+
+/* Coverage shading — only when not dimmed or selected */
+.graph-node[data-test-coverage="high"]:not(.dimmed):not(.is-selected) > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow:
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06),
+    inset 0 0 0 1px rgba(63, 185, 80, calc(var(--test-coverage-alpha, 0) * 3));
+  background:
+    linear-gradient(180deg, rgba(63, 185, 80, var(--test-coverage-alpha, 0)), rgba(63, 185, 80, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+}
+
+.graph-node[data-test-coverage="medium"]:not(.dimmed):not(.is-selected) > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow:
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06),
+    inset 0 0 0 1px rgba(210, 153, 34, calc(var(--test-coverage-alpha, 0) * 3));
+  background:
+    linear-gradient(180deg, rgba(210, 153, 34, var(--test-coverage-alpha, 0)), rgba(210, 153, 34, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+}
+
+.graph-node[data-test-coverage="low"]:not(.dimmed):not(.is-selected) > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow:
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06),
+    inset 0 0 0 1px rgba(248, 81, 73, calc(var(--test-coverage-alpha, 0) * 3));
+  background:
+    linear-gradient(180deg, rgba(248, 81, 73, var(--test-coverage-alpha, 0)), rgba(248, 81, 73, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+}
+
+/* Diff overlays — added + removed on nodes */
+.graph-node[data-diff-status="added"]:not(.dimmed) > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow:
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06),
+    inset 0 0 0 2px rgba(63, 185, 80, 0.7);
+  background:
+    linear-gradient(180deg, rgba(63, 185, 80, 0.18), rgba(63, 185, 80, 0.04) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+}
+
+.graph-node[data-diff-status="removed"] {
+  opacity: 0.5;
+  filter: grayscale(0.3);
+}
+
+.graph-node[data-diff-status="removed"] > .graph-node-inner > .graph-node-float > .graph-card {
+  box-shadow:
+    0 14px 32px rgba(1, 4, 9, 0.24),
+    inset 0 1px 0 rgba(240, 246, 252, 0.06),
+    inset 0 0 0 2px rgba(248, 81, 73, 0.7);
+  background:
+    linear-gradient(180deg, rgba(248, 81, 73, 0.15), rgba(248, 81, 73, 0.04) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%),
+    var(--node-bg);
+  text-decoration: line-through;
+  text-decoration-color: rgba(248, 81, 73, 0.6);
+  text-decoration-thickness: 1px;
+}
+
+/* Diff + test status co-existence — diff status takes visual priority with a corner glyph */
+.graph-node[data-diff-status="added"] .graph-node-test-badge,
+.graph-node[data-diff-status="removed"] .graph-node-test-badge {
+  opacity: 0.5;
+}
+
+.graph-node[data-diff-status]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.graph-node[data-diff-status="added"]::after {
+  background: #3fb950;
+  box-shadow: 0 0 0 1px rgba(13, 17, 23, 0.8);
+}
+
+.graph-node[data-diff-status="removed"]::after {
+  background: #f85149;
+  box-shadow: 0 0 0 1px rgba(13, 17, 23, 0.8);
+}
+
+/* Hover disabled on removed ghosts */
+.graph-node[data-diff-status="removed"]:hover {
+  opacity: 0.6;
+}
+
+.graph-node[data-kind="ui-screen"] > .graph-node-inner > .graph-node-float > .graph-card {
+  --node-accent: #8b5cf6;
+  --node-border: rgba(139, 92, 246, 0.6);
+}
+
+.graph-node[data-kind="ui-component"] > .graph-node-inner > .graph-node-float > .graph-card {
+  --node-accent: #a78bfa;
+  --node-border: rgba(167, 139, 250, 0.55);
+  background:
+    linear-gradient(180deg, rgba(139, 92, 246, 0.08), transparent 42%),
+    var(--node-bg);
+}
+
+.edge-path[data-kind="ui-implements"] {
+  stroke: #a78bfa;
+  stroke-dasharray: 3 3;
+  stroke-width: 1.5;
+}
+
+/* Graph health overlay — structural label from the gh13 classifier report.
+   The glyph is the primary (non-colour) encoding; tone only reinforces it. */
+.graph-node[data-health-tone] { --health-tone: #8b949e; }
+.graph-node[data-health-tone="calm"] { --health-tone: #3fb950; }
+.graph-node[data-health-tone="decompose"] { --health-tone: #d29922; }
+.graph-node[data-health-tone="protected"] { --health-tone: #58a6ff; }
+
+.graph-node-health-badge {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--health-tone);
+  border-radius: 9px;
+  background: rgba(13, 17, 23, 0.94);
+  color: var(--health-tone);
+  cursor: pointer;
+  z-index: 9;
+  pointer-events: auto;
+  line-height: 1;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.graph-node-health-badge:hover,
+.graph-node-health-badge.is-inspected {
+  background: var(--health-tone);
+  color: #0d1117;
+}
+
+.graph-node-health-badge:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, rgba(88, 166, 255, 0.95));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.graph-node[data-zoom-tier="dot"] > .graph-node-inner > .graph-node-health-badge {
+  display: none;
+}
+
+/* Only the actionable tone gets a ring, so healthy hubs with high fan-out stay quiet. */
+.graph-node[data-health-tone="decompose"]:not(.dimmed) > .graph-node-inner {
+  outline: 1.5px dashed rgba(210, 153, 34, 0.7);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.graph-node[data-diff-status="removed"] .graph-node-health-badge {
+  opacity: 0.5;
+}

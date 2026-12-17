@@ -1,0 +1,1220 @@
+{
+  "source": {
+    "module": "business_domain.capability_canvas"
+  },
+  "canonical": {
+    "value": {
+      "b": [
+        "é",
+        " ",
+        1,
+        null,
+        true
+      ],
+      "a": {
+        "z": "→",
+        "y": "\n\t\"\\"
+      }
+    },
+    "json": "{\"a\":{\"y\":\"\\n\\t\\\"\\\\\",\"z\":\"→\"},\"b\":[\"é\",\" \",1,null,true]}",
+    "sha256": "aeda210c5b6ca04cfe8ef86bafd912a5e16c2a22dbb9a66bbd68711994af424f"
+  },
+  "objects": [
+    {
+      "format": "latvor-canvas-object/1",
+      "object_id": "82cfd1e120433eddb6d23359cd65dcffa66dc253b7792325943ab29d7f3591a9",
+      "domain": "business",
+      "kind": "capability",
+      "label": "Recover replays after worker loss",
+      "state": "partial",
+      "bounds_ppm": [
+        250000,
+        750000
+      ],
+      "over_limit_signals": 0,
+      "active_deltas": 1,
+      "view": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "business",
+          "key": "REQ-REPLAY-7"
+        },
+        "owner": "platform",
+        "maturity": "emerging",
+        "state": "partial",
+        "progress": {
+          "proven": "1/4",
+          "possible": "3/4"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "27",
+            "limit": "30",
+            "detail": null
+          }
+        ],
+        "evidence": [
+          {
+            "origin_instance": "oulipoly-business",
+            "record_id": "finding-replay-7",
+            "revision": 3,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "body_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "basis": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "view_sha256": "3741701e10831056d246f1bbe8d7eb54c90a56f6ea5246b2d30a4ace533a239f"
+    },
+    {
+      "format": "latvor-canvas-object/1",
+      "object_id": "ef4554410af9d979d13723cccca14b42f77395417390eaaa594a374a391b25e3",
+      "domain": "code",
+      "kind": "capability",
+      "label": "Recover replays after worker loss",
+      "state": "proof gap",
+      "bounds_ppm": [
+        333333,
+        666667
+      ],
+      "over_limit_signals": 2,
+      "active_deltas": 1,
+      "view": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      },
+      "view_sha256": "db9095357a4fec52b8a5046edca5b33b1f5def5c804b9cfeebe1aaf3ab4fbc8a"
+    },
+    {
+      "format": "latvor-canvas-object/1",
+      "object_id": "55742af3b1e3a75199f1284d03e7762a9aa037e028f3498f396c5ce0bfbc94ea",
+      "domain": "code",
+      "kind": "capability",
+      "label": "Route replay batches",
+      "state": "settled",
+      "bounds_ppm": null,
+      "over_limit_signals": 0,
+      "active_deltas": 0,
+      "view": {
+        "format": "capability-view/1",
+        "capability": "request-routing",
+        "title": "Route replay batches",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/router.ts",
+          "symbol": null
+        },
+        "owner": "runtime",
+        "maturity": "established",
+        "state": "settled",
+        "progress": null,
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/router.ts",
+            "symbol": null
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-router-hashing",
+            "summary": "Consistent hashing replaces round robin.",
+            "stage": "landed",
+            "trend": "steady"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "5",
+            "limit": "20",
+            "detail": null
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      },
+      "view_sha256": "e2cc8569c59d8d6ec0c39af72e39b3067aba4426f09c3ef4525e3929efe7aff0"
+    }
+  ],
+  "refused": [
+    {
+      "case": "assets out of canonical order",
+      "descriptor": false,
+      "python": "capability view payload is not in canonical order",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "unknown maturity",
+      "descriptor": false,
+      "python": "unknown capability maturity",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "mature",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "coverage result instead of page word",
+      "descriptor": false,
+      "python": "unknown capability state",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "covered",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "short commit",
+      "descriptor": false,
+      "python": "invalid capability commit",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "symbol without path",
+      "descriptor": false,
+      "python": "a code symbol requires its file path",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": null,
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "non-canonical share",
+      "descriptor": false,
+      "python": "capability progress shares must be canonical exact fractions",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "2/6",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "proven above possible",
+      "descriptor": false,
+      "python": "capability progress must be proof bounds within one scope",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "3/4",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "unknown field",
+      "descriptor": false,
+      "python": "capability view has missing or unknown fields",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null,
+        "extra": 1
+      }
+    },
+    {
+      "case": "leading zero decimal",
+      "descriptor": false,
+      "python": "invalid capability signal value",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "034",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "untrimmed title",
+      "descriptor": false,
+      "python": "capability title must be trimmed text of at most 160 characters",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": " Recover replays",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "duplicate deltas",
+      "descriptor": false,
+      "python": "capability deltas must be unique and at most 32",
+      "payload": {
+        "format": "capability-view/1",
+        "capability": "replay-recovery",
+        "title": "Recover replays after worker loss",
+        "subject": {
+          "domain": "code",
+          "repository": "replay-service",
+          "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+          "path": "src/runtime/replay-worker.ts",
+          "symbol": "recoverReplay"
+        },
+        "owner": "runtime",
+        "maturity": "emerging",
+        "state": "proof gap",
+        "progress": {
+          "proven": "1/3",
+          "possible": "2/3"
+        },
+        "assets": [
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": null
+          },
+          {
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          }
+        ],
+        "deltas": [
+          {
+            "key": "chg-a-earlier",
+            "summary": "Earlier groundwork: réessai of retries →.",
+            "stage": "landed",
+            "trend": "steady"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          },
+          {
+            "key": "chg-replay-recovery",
+            "summary": "Replay recovery worker lands behind a flag.",
+            "stage": "in-progress",
+            "trend": "rising"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "debt",
+            "measure": "debt-score",
+            "value": "0.30000000000000001",
+            "limit": "0.3",
+            "detail": null
+          },
+          {
+            "kind": "hotspot",
+            "measure": "churn-30d",
+            "value": "34",
+            "limit": "20",
+            "detail": "Normalizer churn"
+          }
+        ],
+        "evidence": [],
+        "basis": null
+      }
+    },
+    {
+      "case": "descriptor label differs",
+      "descriptor": true,
+      "python": "canvas descriptor differs from its capability view",
+      "payload": {
+        "format": "latvor-canvas-object/1",
+        "object_id": "82cfd1e120433eddb6d23359cd65dcffa66dc253b7792325943ab29d7f3591a9",
+        "domain": "business",
+        "kind": "capability",
+        "label": "Something else",
+        "state": "partial",
+        "bounds_ppm": [
+          250000,
+          750000
+        ],
+        "over_limit_signals": 0,
+        "active_deltas": 1,
+        "view": {
+          "format": "capability-view/1",
+          "capability": "replay-recovery",
+          "title": "Recover replays after worker loss",
+          "subject": {
+            "domain": "business",
+            "key": "REQ-REPLAY-7"
+          },
+          "owner": "platform",
+          "maturity": "emerging",
+          "state": "partial",
+          "progress": {
+            "proven": "1/4",
+            "possible": "3/4"
+          },
+          "assets": [
+            {
+              "repository": "replay-service",
+              "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+              "path": "src/runtime/replay-worker.ts",
+              "symbol": null
+            }
+          ],
+          "deltas": [
+            {
+              "key": "chg-replay-recovery",
+              "summary": "Replay recovery worker lands behind a flag.",
+              "stage": "in-progress",
+              "trend": "rising"
+            }
+          ],
+          "signals": [
+            {
+              "kind": "debt",
+              "measure": "debt-score",
+              "value": "27",
+              "limit": "30",
+              "detail": null
+            }
+          ],
+          "evidence": [
+            {
+              "origin_instance": "oulipoly-business",
+              "record_id": "finding-replay-7",
+              "revision": 3,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "body_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ],
+          "basis": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "view_sha256": "3741701e10831056d246f1bbe8d7eb54c90a56f6ea5246b2d30a4ace533a239f"
+      }
+    },
+    {
+      "case": "descriptor digest differs",
+      "descriptor": true,
+      "python": "canvas descriptor differs from its capability view",
+      "payload": {
+        "format": "latvor-canvas-object/1",
+        "object_id": "55742af3b1e3a75199f1284d03e7762a9aa037e028f3498f396c5ce0bfbc94ea",
+        "domain": "code",
+        "kind": "capability",
+        "label": "Route replay batches",
+        "state": "settled",
+        "bounds_ppm": null,
+        "over_limit_signals": 0,
+        "active_deltas": 0,
+        "view": {
+          "format": "capability-view/1",
+          "capability": "request-routing",
+          "title": "Route replay batches",
+          "subject": {
+            "domain": "code",
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/router.ts",
+            "symbol": null
+          },
+          "owner": "runtime",
+          "maturity": "established",
+          "state": "settled",
+          "progress": null,
+          "assets": [
+            {
+              "repository": "replay-service",
+              "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+              "path": "src/runtime/router.ts",
+              "symbol": null
+            }
+          ],
+          "deltas": [
+            {
+              "key": "chg-router-hashing",
+              "summary": "Consistent hashing replaces round robin.",
+              "stage": "landed",
+              "trend": "steady"
+            }
+          ],
+          "signals": [
+            {
+              "kind": "hotspot",
+              "measure": "churn-30d",
+              "value": "5",
+              "limit": "20",
+              "detail": null
+            }
+          ],
+          "evidence": [],
+          "basis": null
+        },
+        "view_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "case": "descriptor counts differ",
+      "descriptor": true,
+      "python": "canvas descriptor differs from its capability view",
+      "payload": {
+        "format": "latvor-canvas-object/1",
+        "object_id": "ef4554410af9d979d13723cccca14b42f77395417390eaaa594a374a391b25e3",
+        "domain": "code",
+        "kind": "capability",
+        "label": "Recover replays after worker loss",
+        "state": "proof gap",
+        "bounds_ppm": [
+          333333,
+          666667
+        ],
+        "over_limit_signals": 1,
+        "active_deltas": 1,
+        "view": {
+          "format": "capability-view/1",
+          "capability": "replay-recovery",
+          "title": "Recover replays after worker loss",
+          "subject": {
+            "domain": "code",
+            "repository": "replay-service",
+            "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+            "path": "src/runtime/replay-worker.ts",
+            "symbol": "recoverReplay"
+          },
+          "owner": "runtime",
+          "maturity": "emerging",
+          "state": "proof gap",
+          "progress": {
+            "proven": "1/3",
+            "possible": "2/3"
+          },
+          "assets": [
+            {
+              "repository": "replay-service",
+              "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+              "path": "src/runtime/replay-worker.ts",
+              "symbol": null
+            },
+            {
+              "repository": "replay-service",
+              "commit": "3f1c9a7e5b2d4086a1c3e5f7092b4d6e8f0a1c2b",
+              "path": "src/runtime/replay-worker.ts",
+              "symbol": "recoverReplay"
+            }
+          ],
+          "deltas": [
+            {
+              "key": "chg-a-earlier",
+              "summary": "Earlier groundwork: réessai of retries →.",
+              "stage": "landed",
+              "trend": "steady"
+            },
+            {
+              "key": "chg-replay-recovery",
+              "summary": "Replay recovery worker lands behind a flag.",
+              "stage": "in-progress",
+              "trend": "rising"
+            }
+          ],
+          "signals": [
+            {
+              "kind": "debt",
+              "measure": "debt-score",
+              "value": "0.30000000000000001",
+              "limit": "0.3",
+              "detail": null
+            },
+            {
+              "kind": "hotspot",
+              "measure": "churn-30d",
+              "value": "34",
+              "limit": "20",
+              "detail": "Normalizer churn"
+            }
+          ],
+          "evidence": [],
+          "basis": null
+        },
+        "view_sha256": "db9095357a4fec52b8a5046edca5b33b1f5def5c804b9cfeebe1aaf3ab4fbc8a"
+      }
+    }
+  ]
+}

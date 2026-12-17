@@ -1,0 +1,186 @@
+{
+  "format": "fingerprint-vectors/1",
+  "note": "Each text is normalised first (\r\n and lone \r become \n); then the span lines [start, end] (1-based, inclusive) and columns [start, end] (1-based code points, end exclusive) are cut out as spanText, normalised (trailing spaces and tabs stripped per line; the smallest leading space/tab count over non-empty lines after the first removed from each of them) and hashed with SHA-256 over UTF-8.",
+  "vectors": [
+    {
+      "name": "single-line",
+      "text": "x = compute(a, b)\n",
+      "lines": [
+        1,
+        1
+      ],
+      "columns": [
+        5,
+        18
+      ],
+      "spanText": "compute(a, b)",
+      "normalised": "compute(a, b)",
+      "fingerprint": "706b1bcd8aa50bca036523a7807da46e88992a7602f08a9b4233818c5071fdca"
+    },
+    {
+      "name": "method-in-class",
+      "text": "class Box:\n    def size(self):\n        if self.items:\n            return len(self.items)\n        return 0\n",
+      "lines": [
+        2,
+        5
+      ],
+      "columns": [
+        5,
+        17
+      ],
+      "spanText": "def size(self):\n        if self.items:\n            return len(self.items)\n        return 0",
+      "normalised": "def size(self):\nif self.items:\n    return len(self.items)\nreturn 0",
+      "fingerprint": "805331caa5fa6b2d5699c07b90d21f3c3cd9b6a40fdd113766a01b78018e95c5"
+    },
+    {
+      "name": "tabs",
+      "text": "def f():\n\tif x:\n\t\treturn 1\n\treturn 2\n",
+      "lines": [
+        1,
+        4
+      ],
+      "columns": [
+        1,
+        10
+      ],
+      "spanText": "def f():\n\tif x:\n\t\treturn 1\n\treturn 2",
+      "normalised": "def f():\nif x:\n\treturn 1\nreturn 2",
+      "fingerprint": "6a304a9c7db938dcee8262f897327fbdb241c2e7027b45cce3d0c26a493b13db"
+    },
+    {
+      "name": "trailing-whitespace",
+      "text": "total = 0   \t\nfor n in items:   \n    total += n  \n",
+      "lines": [
+        1,
+        3
+      ],
+      "columns": [
+        1,
+        17
+      ],
+      "spanText": "total = 0   \t\nfor n in items:   \n    total += n  ",
+      "normalised": "total = 0\nfor n in items:\n    total += n",
+      "fingerprint": "eb1dfbcf5961140b961b9c3a7d68bab9c7b78905d77782308a4edd8487bbf612"
+    },
+    {
+      "name": "blank-lines-inside",
+      "text": "def g():\n    a = 1\n    \n\n    b = 2\n",
+      "lines": [
+        1,
+        5
+      ],
+      "columns": [
+        1,
+        10
+      ],
+      "spanText": "def g():\n    a = 1\n    \n\n    b = 2",
+      "normalised": "def g():\na = 1\n\n\nb = 2",
+      "fingerprint": "dedc5436c6d3fa2a1cb49ead7686df38571f3f9baee1b9c094ef5f434e412ae6"
+    },
+    {
+      "name": "non-ascii-code-points",
+      "text": "s = \"é漢😀\"; v = price(s)\n",
+      "lines": [
+        1,
+        1
+      ],
+      "columns": [
+        16,
+        24
+      ],
+      "spanText": "price(s)",
+      "normalised": "price(s)",
+      "fingerprint": "55367fd12ba0b312bf48927b21d7902dc1c2677fccd2efd53e341f6c92c8b82d"
+    },
+    {
+      "name": "crlf-normalised",
+      "text": "def h():\r\n    return 1\r\n",
+      "lines": [
+        1,
+        2
+      ],
+      "columns": [
+        1,
+        13
+      ],
+      "spanText": "def h():\n    return 1",
+      "normalised": "def h():\nreturn 1",
+      "fingerprint": "8c9d9cc24d4785bc9dc5b6f180f8d9f4ec966a5ab2d64177ae69bd5a222c10ca"
+    },
+    {
+      "name": "lone-cr-normalised",
+      "text": "a = 1\rb = 2\r",
+      "lines": [
+        2,
+        2
+      ],
+      "columns": [
+        1,
+        6
+      ],
+      "spanText": "b = 2",
+      "normalised": "b = 2",
+      "fingerprint": "f74f51ca02a3709d12a81f18f276abaab20f5f50a0e8144cbf9d0004e4af3eda"
+    },
+    {
+      "name": "mid-line-start",
+      "text": "result = helper(\n        first,\n        second,\n    )\n",
+      "lines": [
+        1,
+        4
+      ],
+      "columns": [
+        10,
+        6
+      ],
+      "spanText": "helper(\n        first,\n        second,\n    )",
+      "normalised": "helper(\n    first,\n    second,\n)",
+      "fingerprint": "f229bd58659c2bc234ff3a401ea4fa464c26cb0ab0753e74a236abb69e1f9d4c"
+    },
+    {
+      "name": "mixed-indent",
+      "text": "if go:\n\t  x = 1\n  y = 2\n",
+      "lines": [
+        1,
+        3
+      ],
+      "columns": [
+        1,
+        8
+      ],
+      "spanText": "if go:\n\t  x = 1\n  y = 2",
+      "normalised": "if go:\n x = 1\ny = 2",
+      "fingerprint": "f7f4b6f01e44ab46213408ba86ae5f82e7fd61d41fb3ef2c8af04b7c929c1b1b"
+    },
+    {
+      "name": "empty-span",
+      "text": "abc\n",
+      "lines": [
+        1,
+        1
+      ],
+      "columns": [
+        3,
+        3
+      ],
+      "spanText": "",
+      "normalised": "",
+      "fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "multi-line-non-ascii",
+      "text": "def café(名前):\n    return \"😀\" + 名前\n",
+      "lines": [
+        1,
+        2
+      ],
+      "columns": [
+        1,
+        21
+      ],
+      "spanText": "def café(名前):\n    return \"😀\" + 名前",
+      "normalised": "def café(名前):\nreturn \"😀\" + 名前",
+      "fingerprint": "38723bd6b96fcaed7b612a1c15b1cf137cb823c9537985dc11d6a24f645e2353"
+    }
+  ]
+}
