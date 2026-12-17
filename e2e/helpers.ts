@@ -184,13 +184,13 @@ export async function setupMockApi(page: Page) {
   }> = [
     {
       id: "watch-1",
-      path: "/home/user/projects/src",
+      path: "/workspace/src",
       debounceMs: 500,
       createdAt: "2026-04-16T00:00:00Z",
     },
     {
       id: "watch-2",
-      path: "/home/user/projects/config",
+      path: "/workspace/config",
       debounceMs: 1000,
       createdAt: "2026-04-16T00:01:00Z",
       lastEvent: "2026-04-16T01:00:00Z",

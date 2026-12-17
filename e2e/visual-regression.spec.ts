@@ -332,7 +332,7 @@ test.describe("visual-regression baselines", () => {
   // Scene G — UI-exploration root.
   // Selector keyed to ui-screen-org ("Organizational Overview" label, the
   // first ui-screen in the fixture). /ui is the third top-level view
-  // alongside /organizational and /behavioral (commit 06f44ec). Exercises
+  // alongside /organizational and /behavioral. Exercises
   // ui-screen chrome distinct from cluster/lifecycle cards.
   test("ui exploration overview", async ({ page }) => {
     await page.goto("/ui");

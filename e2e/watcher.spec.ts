@@ -25,7 +25,7 @@ test.describe("Live Watcher UI", () => {
 
     await expect(page.locator(".watcher-entry")).toHaveCount(2);
     await expect(page.locator(".watcher-entry-path").first()).toContainText(
-      "/home/user/projects/src",
+      "/workspace/src",
     );
   });
 
@@ -34,7 +34,7 @@ test.describe("Live Watcher UI", () => {
     await page.locator('[data-toolbar="watcher"]').click();
     await page.waitForTimeout(500);
 
-    await page.locator(".watcher-add-input").fill("/home/user/projects/tests");
+    await page.locator(".watcher-add-input").fill("/workspace/tests");
     await page.locator(".watcher-add-btn").click();
     await page.waitForTimeout(500);
 
