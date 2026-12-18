@@ -1,6 +1,7 @@
 // The third-party notice is part of what this repository publishes: it must keep naming the
-// bundled fonts, the gsap dependency under its own license, the SVG provenance statement and the
-// host files with the license statement that applies to them, so none of it can be dropped silently.
+// bundled fonts, the gsap dependency under its own license, the SVG provenance and release
+// statement and the host files with their digests and release statement, so none of it can be
+// dropped silently.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -31,6 +32,9 @@ test("the SVG provenance statement covers every tracked icon and card frame", ()
   assert.match(notice, /app\/assets\/icons\/\*\.svg/);
   assert.match(notice, /app\/assets\/cards\/card-frames-exploration\.svg/);
   assert.ok(existsSync(join(root, "app/assets/cards/card-frames-exploration.svg")));
+  const section = notice.slice(notice.indexOf("3. SVG icons"), notice.indexOf("4. Host adapter files"));
+  assert.match(section, /Oulipoly LLC\s+releases them with the rest of this repository under its MIT license/);
+  assert.doesNotMatch(notice, /for the owner to determine/);
 });
 
 test("the host files named in PROVENANCE.json are all listed with their digests", () => {

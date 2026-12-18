@@ -45,9 +45,9 @@ third-party material listed here. Each item below keeps its own terms.
       naming an AI model.
 
   No third-party source, imported icon set or external asset is recorded for these files. They
-  were authored in this project, with AI model assistance as the trailers state. This statement
-  records that history; it does not itself establish the legal status of the authorship, which
-  is for the owner to determine.
+  were authored in this project, with AI model assistance as the trailers state. Oulipoly LLC
+  releases them with the rest of this repository under its MIT license, Copyright (c) 2026
+  Oulipoly LLC (see LICENSE).
 
 
 4. Host adapter files (released with this repository)
