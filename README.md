@@ -29,8 +29,7 @@ Node.js 20 or later and npm; Python 3.12 or later for the Python package and its
 
 One unit test runs the external semantic profiler to check the function size budget. It skips, with
 a message, when no `profiler` executable is on the path; set `SEMANTIC_PROFILER` to its path to run it.
-With the profiler, it currently reports one violation: the `AppShell` component function in
-`app/components/AppShell.tsx` is longer than the 800-line budget in `semantic-profile.json`.
+The budget is the one in `semantic-profile.json`.
 
 Browser tests drive the built app, so build and serve it first (see above), then in another terminal:
 
