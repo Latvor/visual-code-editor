@@ -56,6 +56,7 @@ import { DiagramUnavailable, useDiagramData } from "../lib/diagram-data";
 import { diagramDiffControl, diagramTestControl } from "../lib/diagram-controls";
 import { indexGraphHealth } from "../lib/graph-health";
 import { WATCHER_URL } from "../lib/watcher-url";
+import { breadcrumbsFor, canvasCoverOf, readSessionFlag, writeSessionFlag } from "../lib/app-shell-state";
 
 function sanitizeSearchGraph(
   graph: GraphDefinition | null | undefined,
@@ -98,36 +99,14 @@ export const AppShell: ParentComponent = (props) => {
   const [selectionApi, setSelectionApi] = createSignal<GraphSelectionApi | undefined>();
   const [watcherPanelOpen, setWatcherPanelOpen] = createSignal(false);
   const [promptDockOpen, setPromptDockOpen] = createSignal(false);
-  const [testsVisible, setTestsVisible] = createSignal(initialTestsVisible());
-  const [diffVisible, setDiffVisible] = createSignal(initialDiffVisible());
-  const [healthVisible, setHealthVisible] = createSignal(initialHealthVisible());
-  const [codeVisible, setCodeVisible] = createSignal(initialSessionFlag("codeVisible"));
-  const [scorecardVisible, setScorecardVisible] = createSignal(initialSessionFlag("scorecardVisible"));
+  const [testsVisible, setTestsVisible] = createSignal(readSessionFlag("testsVisible", true));
+  const [diffVisible, setDiffVisible] = createSignal(readSessionFlag("diffVisible"));
+  const [healthVisible, setHealthVisible] = createSignal(readSessionFlag("healthVisible"));
+  const [codeVisible, setCodeVisible] = createSignal(readSessionFlag("codeVisible"));
+  const [scorecardVisible, setScorecardVisible] = createSignal(readSessionFlag("scorecardVisible"));
   const [inspectedHealth, setInspectedHealth] = createSignal<{ id: string; label: string } | null>(null);
   let viewportRef: HTMLElement | undefined;
   let searchRequestVersion = 0;
-
-  function initialTestsVisible(): boolean {
-    if (typeof window === "undefined") return true;
-    const stored = window.sessionStorage?.getItem("testsVisible");
-    if (stored === "false") return false;
-    return true;
-  }
-
-  function initialDiffVisible(): boolean {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage?.getItem("diffVisible") === "true";
-  }
-
-  function initialSessionFlag(key: string): boolean {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage?.getItem(key) === "true";
-  }
-
-  function initialHealthVisible(): boolean {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage?.getItem("healthVisible") === "true";
-  }
 
   const publish = (data: DiagramShellData) => {
     setDiagramData(() => data);
@@ -140,62 +119,7 @@ export const AppShell: ParentComponent = (props) => {
     return "behavioral";
   });
 
-  const breadcrumbs = createMemo(() => {
-    const data = diagramQuery.data;
-    const path = location().pathname;
-    const parts: { label: string; href?: string }[] = [];
-
-    if (path.startsWith("/organizational")) {
-      parts.push({ label: "Organizational", href: "/organizational" });
-      const clusterMatch = path.match(/\/clusters\/([^/]+)/);
-      if (clusterMatch) {
-        const clusterId = decodeURIComponent(clusterMatch[1]);
-        parts.push({
-          label: data?.organizational.clusters[clusterId]?.label || clusterId,
-          href: `/organizational/clusters/${clusterMatch[1]}`,
-        });
-      }
-      const systemMatch = path.match(/\/systems\/([^/]+)/);
-      if (systemMatch) {
-        const systemId = decodeURIComponent(systemMatch[1]);
-        parts.push({
-          label: data?.organizational.systems[systemId]?.label || systemId,
-        });
-      }
-      return parts;
-    }
-
-    if (path.startsWith("/ui")) {
-      parts.push({ label: "UI Exploration", href: "/ui" });
-      const screenMatch = path.match(/\/screens\/([^/]+)/);
-      if (screenMatch) {
-        const screenId = decodeURIComponent(screenMatch[1]);
-        parts.push({
-          label: data?.ui?.screens[screenId]?.label || screenId,
-        });
-      }
-      return parts;
-    }
-
-    parts.push({ label: "Behavioral", href: "/behavioral" });
-    const lifecycleMatch = path.match(/\/lifecycles\/([^/]+)/);
-    if (lifecycleMatch) {
-      const lifecycleId = decodeURIComponent(lifecycleMatch[1]);
-      parts.push({
-        label: data?.behavioral.lifecycles[lifecycleId]?.label || lifecycleId,
-        href: `/behavioral/lifecycles/${lifecycleMatch[1]}`,
-      });
-    }
-    const stageMatch = path.match(/\/stages\/([^/]+)/);
-    if (stageMatch) {
-      const stageId = decodeURIComponent(stageMatch[1]);
-      parts.push({
-        label: data?.behavioral.stages[stageId]?.label || stageId,
-      });
-    }
-
-    return parts;
-  });
+  const breadcrumbs = createMemo(() => breadcrumbsFor(location().pathname, diagramQuery.data));
 
   const activeSearchGraph = createMemo<GraphDefinition | undefined>(() => {
     if (!searchActive()) return undefined;
@@ -367,29 +291,7 @@ export const AppShell: ParentComponent = (props) => {
    * What the Code layer covers on the canvas now: the lens and inspector on the left, the bar
    * and its answer below, and the scorecard on the right.
    */
-  const canvasCover = () => {
-    const frame = viewportRef?.getBoundingClientRect();
-    if (!frame) return {};
-    const box = (selector: string) => {
-      const found = viewportRef?.querySelector(selector)?.getBoundingClientRect();
-      return found && found.width > 0 ? found : null;
-    };
-    const cover: { left?: number; right?: number; bottom?: number } = {};
-    if (codeLensOpen()) {
-      const right = (selector: string) => {
-        const found = box(selector);
-        return found ? found.right - frame.left : 0;
-      };
-      const intent = box(".latvor-intent");
-      cover.left = Math.max(right(".code-lens"), right(".code-inspector"));
-      cover.bottom = intent && intent.height > 0 ? frame.bottom - intent.top : 0;
-    }
-    const card = scorecardOpen() ? box(".code-scorecard") : null;
-    if (card) cover.right = frame.right - card.left;
-    const walk = codeLensOpen() ? box(".code-walk") : null;
-    if (walk) cover.right = Math.max(cover.right ?? 0, frame.right - walk.left);
-    return cover;
-  };
+  const canvasCover = () => canvasCoverOf(viewportRef, codeLensOpen, scorecardOpen);
   /** Frame the place an entity is drawn (itself, or the island around it); false until it is drawn. */
   const frameEntity = (entity: string) => {
     const target = focusTarget(islands(), onScreen(), entity);
@@ -458,30 +360,11 @@ export const AppShell: ParentComponent = (props) => {
     }
   });
 
-  createEffect(() => {
-    if (typeof window === "undefined") return;
-    window.sessionStorage?.setItem("testsVisible", testsVisible() ? "true" : "false");
-  });
-
-  createEffect(() => {
-    if (typeof window === "undefined") return;
-    window.sessionStorage?.setItem("diffVisible", diffVisible() ? "true" : "false");
-  });
-
-  createEffect(() => {
-    if (typeof window === "undefined") return;
-    window.sessionStorage?.setItem("healthVisible", healthVisible() ? "true" : "false");
-  });
-
-  createEffect(() => {
-    if (typeof window === "undefined") return;
-    window.sessionStorage?.setItem("codeVisible", codeVisible() ? "true" : "false");
-  });
-
-  createEffect(() => {
-    if (typeof window === "undefined") return;
-    window.sessionStorage?.setItem("scorecardVisible", scorecardVisible() ? "true" : "false");
-  });
+  createEffect(() => writeSessionFlag("testsVisible", testsVisible()));
+  createEffect(() => writeSessionFlag("diffVisible", diffVisible()));
+  createEffect(() => writeSessionFlag("healthVisible", healthVisible()));
+  createEffect(() => writeSessionFlag("codeVisible", codeVisible()));
+  createEffect(() => writeSessionFlag("scorecardVisible", scorecardVisible()));
 
   // The inspector describes one node of the current diagram; leaving the
   // diagram or turning the overlay off closes it.
