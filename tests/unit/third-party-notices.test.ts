@@ -1,6 +1,6 @@
 // The third-party notice is part of what this repository publishes: it must keep naming the
 // bundled fonts, the gsap dependency under its own license, the SVG provenance statement and the
-// host files whose provenance is still under review, so none of it can be dropped silently.
+// host files with the license statement that applies to them, so none of it can be dropped silently.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,6 +39,14 @@ test("the host files named in PROVENANCE.json are all listed with their digests"
     assert.ok(notice.includes(path), `${path} is listed`);
     assert.ok(notice.includes(digest), `${path} digest is listed`);
   }
+});
+
+test("the host files are stated as released under the repository's MIT license, with no pending review", () => {
+  const section = notice.slice(notice.indexOf("4. Host adapter files"));
+  assert.match(section, /Oulipoly LLC releases the five files above and the adapted contract file under this\s+repository's MIT license, Copyright \(c\) 2026 Oulipoly LLC/);
+  assert.match(section, /Earlier copies of the same files/);
+  assert.doesNotMatch(notice, /under review/);
+  assert.doesNotMatch(notice, /no claim is\s+made that the MIT grant covers them/);
 });
 
 test("package metadata carries the MIT license of the LICENSE file", () => {

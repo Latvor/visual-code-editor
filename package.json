@@ -11,7 +11,7 @@
     "test:unit": "tsx --test \"tests/unit/**/*.test.ts\" \"tests/artifact-zoom/**/*.test.ts\"",
     "preview": "vite preview",
     "serve": "vite preview --port 8742",
-    "regenerate": "python3 src/visual_code_editor/export_json_cli.py $HOME/projects/agent-implementation-skill/execution-philosophy/diagrams/workspace.json > public/data/diagram.json"
+    "regenerate": "python3 src/visual_code_editor/export_json_cli.py \"${WORKSPACE_JSON:?set WORKSPACE_JSON to the path of workspace.json}\" > public/data/diagram.json"
   },
   "dependencies": {
     "@mermaid-js/layout-elk": "^0.2.1",

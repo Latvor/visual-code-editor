@@ -103,8 +103,8 @@ Gemini generates SVGs with a built-in visual review loop. This eliminates the mo
 ```markdown
 ## Self-correction workflow
 1. Write the SVG to <target-path>
-2. Run: python3 ~/projects/agent-implementation-skill/execution-philosophy/diagrams/svg_to_png.py <target-path> /tmp/<name>-review.png --width 800
-3. Read /tmp/<name>-review.png and visually inspect
+2. Run: python3 "$DIAGRAMS_DIR/svg_to_png.py" <target-path> <review-png> --width 800
+3. Read <review-png> and visually inspect
 4. If elements are misaligned, overlapping, wrong color, or visually broken — fix the SVG and repeat from step 2
 5. Keep iterating until the asset is clean
 ```
@@ -254,7 +254,7 @@ Artifacts go in `.tmp/animation-qa/` (gitignored).
 
 ## Implementation & Bug-Fix Workflow
 
-All code changes follow the pipeline from `~/work/AGENTS.md`:
+All code changes follow the pipeline from `$WORK_DIR/AGENTS.md`:
 
 | Step | Model | Role |
 |------|-------|------|
@@ -292,10 +292,10 @@ All visual changes MUST be verified on port 8742 (vite preview build), not port 
 
 ## Cross-Project References
 
-- **Diagram data source**: `~/projects/agent-implementation-skill/execution-philosophy/diagrams/`
-- **SVG-to-PNG conversion**: `~/projects/agent-implementation-skill/execution-philosophy/diagrams/svg_to_png.py`
-- **Parent AGENTS.md** (visual creation workflows, model configs): `~/projects/agent-implementation-skill/execution-philosophy/AGENTS.md`
-- **Implementation workflow**: `~/work/AGENTS.md` (Implementation & Bug-Fix Workflow section)
+- **Diagram data source**: `$DIAGRAMS_DIR` (a folder outside this repository; set the variable to its path)
+- **SVG-to-PNG conversion**: `$DIAGRAMS_DIR/svg_to_png.py`
+- **Parent AGENTS.md** (visual creation workflows, model configs): `$DIAGRAMS_DIR/../AGENTS.md`
+- **Implementation workflow**: `$WORK_DIR/AGENTS.md` (Implementation & Bug-Fix Workflow section)
 
 ---
 
