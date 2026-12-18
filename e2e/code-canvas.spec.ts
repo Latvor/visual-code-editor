@@ -116,7 +116,9 @@ test.describe("Code domain canvas", () => {
     const request = page.waitForRequest("**/api/prompt");
     await page.getByRole("button", { name: "Send" }).click();
     const body = (await request).postDataJSON();
-    expect(body.selection).toEqual([{ id: "chg-router-hashing", kind: "code.feature-trend", label: "Router consistent hashing" }]);
+    // The ask names the graph entity by id only; the server resolves its label and kind from the graph, and
+    // the kind of the focused object travels in `context`.
+    expect(body.selection).toEqual([{ id: "chg-router-hashing" }]);
     expect(body.context).toEqual({ domain: "code", object: "chg-router-hashing", kind: "code.feature-trend", action: "code-review-change" });
     await expect(page.locator(".latvor-intent-answer")).toBeVisible();
   });
